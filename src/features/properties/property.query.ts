@@ -4,15 +4,11 @@ import { PROPERTYTYPES, TRANSACTIONTYPES } from "@/config/propertyOptions";
 export const PROPERTY_TYPE_VALUES = PROPERTYTYPES.map((t) => t.value) as [string, ...string[]];
 export const TRANSACTION_TYPE_VALUES = TRANSACTIONTYPES.map((t) => t.value) as [string, ...string[]];
 
-/** Mirrors the option values already rendered by the sort menu in viewToolbar. */
-export const SORT_VALUES = [
-    "newest",
-    "oldest",
-    "price-asc",
-    "price-desc",
-    "size-asc",
-    "size-desc",
-] as const;
+/**
+ * The orderings the catalogue API offers — see `CATALOGUE_SORT` in the adapter.
+ * Older URLs carrying `oldest` or `size-*` fall back to the default.
+ */
+export const SORT_VALUES = ["newest", "price-asc", "price-desc"] as const;
 
 export type PropertySort = (typeof SORT_VALUES)[number];
 
@@ -28,7 +24,8 @@ export const DEFAULT_VIEW: PropertyView = "grid";
 
 export const DEFAULT_SORT: PropertySort = "newest";
 export const DEFAULT_PAGE_SIZE = 12;
-export const MAX_PAGE_SIZE = 48;
+/** The public catalogue refuses a `limit` above 20 (422). */
+export const MAX_PAGE_SIZE = 20;
 
 /**
  * Every field is optional and every coercion is guarded with `.catch()`.
@@ -142,14 +139,4 @@ export function buildPropertyHref(
 
     const qs = params.toString();
     return qs ? `${basePath}?${qs}` : basePath;
-}
-
-/** Turns a query into the querystring the backend list endpoint expects. */
-export function toApiSearchParams(query: PropertyQuery): URLSearchParams {
-    const params = new URLSearchParams();
-    for (const key of KEY_ORDER) {
-        const value = query[key];
-        if (value !== undefined) params.set(key, String(value));
-    }
-    return params;
 }

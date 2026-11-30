@@ -23,12 +23,41 @@ export const TRANSACTIONTYPES = [
     { value: 'shortlet', label: 'Location de Vacances' },
 ] as const;
 
+export const CITIES = [
+    { label: "Casablanca", value: "casablanca" },
+    { label: "Marrakech", value: "marrakech" },
+    { label: "Kenitra", value: "kenitra" },
+    { label: "Mohammedia", value: "mohammedia" },
+    { label: "Salé", value: "sale" },
+    { label: "Tanger", value: "tanger" },
+    { label: "Rabat", value: "rabat" },
+];
+
 /**
- * The mock data stores display labels ("Apartment", "Villa") while URLs, filters
- * and translation keys use slugs. Shared by the data adapter and the UI so both
- * agree on the mapping. Delete once the API returns slugs directly.
+ * URLs carry city slugs ("sale"); the catalogue matches the stored name, case
+ * aside ("Salé"). An unknown slug is passed through as typed.
+ */
+export function cityName(slug: string): string {
+    return CITIES.find((c) => c.value === slug.toLowerCase())?.label ?? slug;
+}
+
+/**
+ * Categories arrive as the catalogue's enum (`APARTMENT`, `RIAD`…) — or, from
+ * the mocks, as display labels — while URLs, filters and translation keys use
+ * the coarser slugs above. Shared by the data adapter and the UI so both agree
+ * on the mapping.
  */
 const CATEGORY_TO_TYPE: Record<string, string> = {
+    APARTMENT: "appartment",
+    STUDIO: "appartment",
+    VILLA: "villa",
+    DUPLEX: "house",
+    MAISON: "house",
+    RIAD: "house",
+    TERRAIN: "land",
+    LOCAL_COMMERCIAL: "commercial",
+    BUREAU: "business",
+    FERME: "other",
     Apartment: "appartment",
     Studio: "appartment",
     Penthouse: "appartment",
@@ -43,6 +72,28 @@ const CATEGORY_TO_TYPE: Record<string, string> = {
 export function categoryToPropertyType(category: string): string {
     return CATEGORY_TO_TYPE[category] ?? "other";
 }
+
+/**
+ * The catalogue's `category` filter takes a single value, so a slug spanning
+ * several categories filters on its main one: "house" finds MAISON but not
+ * DUPLEX or RIAD, "appartment" finds APARTMENT but not STUDIO.
+ */
+export const PROPERTY_TYPE_TO_CATEGORY: Record<string, string> = {
+    villa: "VILLA",
+    appartment: "APARTMENT",
+    house: "MAISON",
+    land: "TERRAIN",
+    commercial: "LOCAL_COMMERCIAL",
+    business: "BUREAU",
+    other: "FERME",
+};
+
+/** Slug -> the catalogue's `transactionType`. */
+export const TRANSACTION_TO_API: Record<string, string> = {
+    sale: "SALE",
+    rent: "RENT",
+    shortlet: "DAILY_RENT",
+};
 
 /** "Sale" | "sale" -> "sale". Normalises the mocks' capitalised values. */
 export function normalizeTransactionType(value: string): string {

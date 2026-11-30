@@ -2,10 +2,11 @@ import { SimpleGrid } from "@chakra-ui/react";
 import PropertyCard from "../properties/components/propertyCard";
 import Reveal from "@/components/ui/reveal";
 import { getLatestProperties } from "@/services/properties.service";
+import { getLocale } from "next-intl/server";
 
 /** The landing page's second list: the most recently added listings. */
 export default async function MorePropertiesWrapper({ limit = 6 }: { limit?: number }) {
-    const properties = await getLatestProperties(limit);
+    const properties = await getLatestProperties(await getLocale(), limit);
     if (properties.length === 0) return null;
 
     return (

@@ -103,7 +103,8 @@ export async function loadPhotos(property: Property): Promise<{
 
     for (const img of rest.slice(0, MAX_GRID_PHOTOS)) {
         if (spent >= PHOTO_BUDGET_BYTES) break;
-        const photo = await download(variantUrl(img.url, "small"), img.alt || property.title);
+        // Catalogue images carry their own 400 px derivative; mock URLs encode it.
+        const photo = await download(img.thumbnailUrl ?? variantUrl(img.url, "small"), img.alt || property.title);
         if (!photo) continue;
         spent += photo.data.byteLength;
         grid.push(photo);

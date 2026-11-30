@@ -11,6 +11,7 @@ import PropertyDetails from "@/features/properties/components/propertyDetails/pr
 import PropertyFeatures from "@/features/properties/components/propertyDetails/propertyFeatures";
 import PropertyMortgage from "@/features/properties/components/propertyDetails/propertyMortgage";
 import PriceCard from "@/features/properties/components/propertyDetails/propertyPriceCard";
+import PropertyViewBeacon from "@/features/properties/components/propertyDetails/propertyViewBeacon";
 import PropertyGallery from "@/features/property-gallery/property-gallery";
 import { getPropertyBySlug, getPropertySlugs } from "@/services/properties.service";
 import type { Property } from "@/types/property.type";
@@ -21,16 +22,23 @@ type Params = Promise<{ locale: string; slug: string }>;
  * Supplying sample params keeps this route prerenderable under Cache Components —
  * without it `params` counts as request-time data. `dynamicParams` stays at its
  * default `true`, so listings added after a build still render on demand.
+ *
+ * Cache Components refuses an empty list, so an agency with nothing live yet
+ * still yields one placeholder slug — it prerenders the not-found page.
  */
 export async function generateStaticParams() {
     const slugs = await getPropertySlugs();
-    return locales.flatMap((locale) => slugs.map((slug) => ({ locale, slug })));
+    const params = slugs.length ? slugs : ["_"];
+    return locales.flatMap((locale) => params.map((slug) => ({ locale, slug })));
 }
+
+/** Catalogue photos are absolute URLs; only the local placeholder needs the origin. */
+const absoluteUrl = (url: string) => (/^https?:\/\//i.test(url) ? url : `${siteConfig.url}${url}`);
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
     const { locale, slug } = await params;
     const t = await getTranslations({ locale, namespace: "errors" });
-    const property = await getPropertyBySlug(slug);
+    const property = await getPropertyBySlug(slug, locale);
 
     if (!property) return { title: t("propertyNotFound"), robots: { index: false, follow: false } };
 
@@ -52,13 +60,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
             url: canonical,
             title: property.title,
             description,
-            images: [{ url: property.coverImage.url, width: 1200, height: 630, alt: property.coverImage.alt ?? property.title }],
+            images: [{ url: absoluteUrl(property.coverImage.url), width: 1200, height: 630, alt: property.coverImage.alt ?? property.title }],
         },
         twitter: {
             card: "summary_large_image",
             title: property.title,
             description,
-            images: [property.coverImage.url],
+            images: [absoluteUrl(property.coverImage.url)],
         },
         // Keep sold/rented listings out of the index while their URL stays alive.
         robots: property.listingStatus === "Available" ? undefined : { index: false, follow: true },
@@ -72,7 +80,7 @@ function PropertyJsonLd({ property }: { property: Property }) {
         name: property.title,
         description: property.description,
         url: `${siteConfig.url}/properties/${property.slug}`,
-        image: `${siteConfig.url}${property.coverImage.url}`,
+        image: absoluteUrl(property.coverImage.url),
         datePosted: property.createdAt,
         numberOfRooms: property.bedrooms,
         numberOfBathroomsTotal: property.bathrooms,
@@ -86,7 +94,7 @@ function PropertyJsonLd({ property }: { property: Property }) {
         offers: {
             "@type": "Offer",
             price: property.price,
-            priceCurrency: "MAD",
+            priceCurrency: property.currency || "MAD",
             availability:
                 property.listingStatus === "Available"
                     ? "https://schema.org/InStock"
@@ -129,7 +137,7 @@ export default async function PropertyPage({ params }: { params: Params }) {
     setRequestLocale(locale);
     const t = await getTranslations("properties.detail");
 
-    const property = await getPropertyBySlug(slug);
+    const property = await getPropertyBySlug(slug, locale);
     if (!property) notFound();
 
     // Listings may carry only a cover photo; the gallery still needs one slide.
@@ -149,6 +157,7 @@ export default async function PropertyPage({ params }: { params: Params }) {
     return (
         <Box pt={28} bg="brand.700" minH="100vh">
             <PropertyJsonLd property={property} />
+            <PropertyViewBeacon slug={property.slug} listingId={property.listingId} />
 
             <Box
                 borderBottom="1px solid"

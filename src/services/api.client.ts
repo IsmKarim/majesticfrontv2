@@ -1,6 +1,7 @@
 import "server-only";
 
 import { siteConfig } from "@/config/site";
+import type { CatalogueErrorEnvelope } from "@/types/catalogue.type";
 
 /**
  * Thrown for any non-2xx response. A plain Error subclass rather than a wrapper
@@ -11,12 +12,15 @@ import { siteConfig } from "@/config/site";
 export class ApiError extends Error {
     readonly status: number;
     readonly path: string;
+    /** The envelope's `code` (`NOT_FOUND`, `VALIDATION_FAILED`…), when the body carried one. */
+    readonly code?: string;
 
-    constructor(status: number, path: string, message?: string) {
+    constructor(status: number, path: string, message?: string, code?: string) {
         super(message ?? `API request failed: ${status} ${path}`);
         this.name = "ApiError";
         this.status = status;
         this.path = path;
+        this.code = code;
     }
 }
 
@@ -36,10 +40,19 @@ function buildUrl(path: string, search?: URLSearchParams): string {
     return qs ? `${url}?${qs}` : url;
 }
 
+/** Reads the API's error envelope, tolerating a body that isn't one. */
+async function toApiError(res: Response, path: string): Promise<ApiError> {
+    const body = (await res.json().catch(() => null)) as Partial<CatalogueErrorEnvelope> | null;
+    return new ApiError(res.status, path, body?.message, body?.code);
+}
+
 /**
  * Typed GET returning parsed JSON. Deliberately native `fetch`: Next patches it
  * for per-render request memoization and dev-time fetch logging, neither of which
  * an HTTP-adapter client like axios participates in.
+ *
+ * Every request carries the agency's public key — the only surface this site
+ * talks to is the public catalogue, which refuses anything without it.
  */
 export async function apiGet<T>(
     path: string,
@@ -49,11 +62,15 @@ export async function apiGet<T>(
 
     const res = await fetch(url, {
         ...options.init,
-        headers: { Accept: "application/json", ...options.init?.headers },
+        headers: {
+            Accept: "application/json",
+            "X-Agency-Key": siteConfig.api.agencyKey,
+            ...options.init?.headers,
+        },
         signal: AbortSignal.timeout(siteConfig.api.timeout),
     });
 
-    if (!res.ok) throw new ApiError(res.status, path);
+    if (!res.ok) throw await toApiError(res, path);
 
     return (await res.json()) as T;
 }
@@ -66,6 +83,3 @@ export interface Paginated<T> {
     pageSize: number;
     totalPages: number;
 }
-
-
-

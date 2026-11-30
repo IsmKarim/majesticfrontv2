@@ -27,6 +27,7 @@ type PropertyOverviewProps = Pick<
   | "parkingSpaces"
   | "isFurnished"
   | "buildingAge"
+  | "yearBuilt"
   | "propertyCondition"
   | "listingStatus"
   | "floorNumber"
@@ -136,6 +137,7 @@ export default function PropertyDetails({
   parkingSpaces ,
   isFurnished ,
   buildingAge ,
+  yearBuilt,
   propertyCondition ,
   listingStatus = "Available",
   floorNumber ,
@@ -268,7 +270,7 @@ export default function PropertyDetails({
         <DetailItem
           icon={<Iconify icon={PROPERTYICONS.buildingAge} {...iconProps} />}
           label={t("built")}
-          value={buildingAge}
+          value={yearBuilt ?? buildingAge}
         />
         <DetailItem
           icon={<Iconify icon={PROPERTYICONS.orientation} {...iconProps} />}

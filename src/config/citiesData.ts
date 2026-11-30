@@ -1,14 +1,9 @@
 import { createGridCollection, createListCollection } from "@chakra-ui/react";
+import { CITIES } from "./propertyOptions";
 
-export const cities = [
-  { label: "Casablanca", value: "casablanca" },
-  { label: "Marrakech", value: "marrakech" },
-  { label: "Kenitra", value: "kenitra" },
-  { label: "Mohammedia", value: "mohammedia" },
-  { label: "Salé", value: "sale" },
-  { label: "Tanger", value: "tanger" },
-  { label: "Rabat", value: "rabat" },
-]
+// Defined beside the other option data so the server can map slugs to names
+// without importing this module's Chakra collections.
+export const cities = CITIES;
 
 export const neighborhoodsByCity: { [key: string]: string[] } = {
   casablanca: [

@@ -14,10 +14,16 @@ export interface PropertyImage {
     width?: number | null;
     height?: number | null;
     bytes?: number | null;
+    /** 400×300 derivative, catalogue images only. */
+    thumbnailUrl?: string | null;
+    /** `800w, 1600w, 2560w` candidates, catalogue gallery images only. */
+    srcset?: string | null;
 }
 
 /**
- * Mirrors the payload served by the Immotech backend.
+ * The shape every page renders. Originally the Immotech payload (the mocks
+ * below still are); NovaHousing catalogue responses are mapped onto it in
+ * `services/properties.adapter.ts`.
  *
  * The API always emits every key and uses `null` for "not applicable" — it does
  * not omit fields. Nullable entries are typed `?: T | null` so consumers stay
@@ -33,6 +39,11 @@ export interface Property {
     description: string;
     propertyRef: string;
     agencyId: string;
+    /**
+     * The catalogue listing this record shows — the API is listing-centric, so
+     * enquiries and page views name it. Absent on mock data.
+     */
+    listingId?: string | null;
 
     // ── Lifecycle ─────────────────────────────────────────────────────────
     createdAt: string;

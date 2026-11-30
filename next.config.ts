@@ -33,10 +33,12 @@ const nextConfig: NextConfig = {
   images: {
     // Modern formats first; Next falls back automatically for older clients.
     formats: ["image/avif", "image/webp"],
-    // Hosts allowed through the image optimizer. Listing photography is served
-    // by the Immotech backend; without this entry every `next/image` for a
-    // listing throws "hostname is not configured" at request time.
+    // Hosts allowed through the image optimizer. Without an entry every
+    // `next/image` for a listing throws "hostname is not configured" at request
+    // time. The NovaHousing catalogue delivers signed Cloudinary derivatives;
+    // the Immotech host only backs the mock listings.
     remotePatterns: [
+      { protocol: "https", hostname: "res.cloudinary.com", pathname: "/*/image/upload/**" },
       { protocol: "https", hostname: "ma.immotech.app", pathname: "/uploads/**" },
     ],
   },

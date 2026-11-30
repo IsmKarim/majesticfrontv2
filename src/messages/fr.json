@@ -203,6 +203,7 @@
     "successBody": "Notre équipe vous recontactera dans les plus brefs délais.",
     "errorTitle": "Envoi impossible",
     "errorBody": "Une erreur est survenue. Merci de réessayer ou de nous appeler directement.",
+    "errorRateLimited": "Trop de messages en peu de temps. Merci de patienter une minute avant de réessayer.",
     "form": {
       "firstName": "Prénom",
       "lastName": "Nom",

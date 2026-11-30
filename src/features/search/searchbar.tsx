@@ -12,12 +12,17 @@ import { createListCollection } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
 import { PROPERTYTYPES } from '@/config/propertyOptions';
 import { citiesCollection } from '@/config/citiesData';
+import { isCatalogueEnabled } from '@/config/site';
 import SearchTabs from './searchTabs';
 
 // Numeric option values are stable; only the labels are localized, so the
 // collections are built inside the component against the active catalog.
 const BEDROOM_VALUES = ['0', '1', '2', '3', '4', '5'];
 const BATHROOM_VALUES = ['0', '1', '2', '3', '4'];
+
+// The catalogue API cannot filter on neighborhood, bathrooms or kitchen, so
+// those controls would do nothing. Shown only while the mocks are the source.
+const LOCAL_ONLY_FILTERS = !isCatalogueEnabled();
 
 const SearchWidget = () => {
   const [showMoreFilters, setShowMoreFilters] = useState(false);
@@ -98,6 +103,7 @@ const SearchWidget = () => {
                 }
               />
 
+              {LOCAL_ONLY_FILTERS && (
               <GlassSelect
                 collection={{ items: neighborhoodsOptions }}
                 label={t("neighborhood")}
@@ -107,6 +113,7 @@ const SearchWidget = () => {
                   updateSearchQuery({ neighborhood })
                 }
               />
+              )}
             </Flex>
 
             <Collapsible.Root
@@ -136,6 +143,8 @@ const SearchWidget = () => {
                       }
                     />
 
+                    {LOCAL_ONLY_FILTERS && (
+                    <>
                     <GlassNumberInput
                       collection={bathroomsCollection}
                       label={t("bathrooms")}
@@ -154,6 +163,8 @@ const SearchWidget = () => {
                         updateSearchQuery({ equipped: v as 'any' | 'yes' | 'no' })
                       }
                     />
+                    </>
+                    )}
 
                     <Box flex="2" minW={0}>
                       <GlassSlider

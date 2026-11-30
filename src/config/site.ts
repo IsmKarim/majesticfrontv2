@@ -176,6 +176,11 @@ export const siteConfig = {
 
   api: {
     baseUrl: process.env.NEXT_PUBLIC_API_URL || "/api",
+    // The agency's NovaHousing public key, sent as `X-Agency-Key`. Not a secret:
+    // it only selects which agency's already-public listings come back, and the
+    // browser needs it for the contact form and the page-view beacon. Unset, the
+    // property pages fall back to the bundled mock listings.
+    agencyKey: process.env.NEXT_PUBLIC_AGENCY_KEY || "",
     timeout: 30000,
     retryAttempts: 3,
     version: "v1",
@@ -272,5 +277,7 @@ export function getSiteConfig<T extends keyof typeof siteConfig>(
 export const getContactEmail = () => siteConfig.contact.email;
 export const getContactPhone = () => siteConfig.contact.phone;
 export const getSocialLinks = () => siteConfig.links;
+/** True when listings come from the NovaHousing catalogue rather than the mocks. */
+export const isCatalogueEnabled = () => Boolean(siteConfig.api.agencyKey);
 export const isFeatureEnabled = (feature: keyof typeof siteConfig.featureFlags) =>
   siteConfig.featureFlags[feature];

@@ -27,7 +27,7 @@ export async function GET(
     const requested = new URL(request.url).searchParams.get("locale");
     const locale = (locales.includes(requested as Locale) ? requested : defaultLocale) as Locale;
 
-    const property = await getPropertyBySlug(slug);
+    const property = await getPropertyBySlug(slug, locale);
     if (!property) {
         return new Response("Not found", { status: 404 });
     }

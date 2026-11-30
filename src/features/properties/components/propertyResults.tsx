@@ -1,6 +1,6 @@
 import { Box, SimpleGrid, Skeleton, Text, VStack } from "@chakra-ui/react";
 import { getProperties } from "@/services/properties.service";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import type { PropertyQuery, PropertyView } from "../property.query";
 import PropertyGrid from "./PropertyGrid";
 import PropertyList from "./PropertyList";
@@ -19,7 +19,7 @@ export default async function PropertyResults({
     view: PropertyView;
 }) {
     const t = await getTranslations("properties.list");
-    const { items, total, page, totalPages } = await getProperties(query);
+    const { items, total, page, totalPages } = await getProperties(query, await getLocale());
 
     if (total === 0) {
         return (

@@ -30,15 +30,15 @@ the footer and on `/contact`. Fix before the first crawl.
 
 ### 1.2 Contact and newsletter forms silently discard submissions
 
-Both show a success message and send nothing:
+**Contact — resolved.** `/contact` posts to the catalogue's `POST /public/contact`
+from the visitor's browser (`src/services/catalogue.browser.ts`), so leads land
+in the agency's NovaHousing inbox. It must stay a browser call: the endpoint is
+rate limited per client IP (5/min), and proxied through a Server Action every
+visitor would share the server's IP.
 
-- `src/app/[locale]/contact/page.tsx` — `handleSubmit` fires a success toast, no network call.
-- `src/features/newsletter/newsletterSection.tsx` — `handleSubmit` sets `submitted` and clears the input.
-
-A user who fills in the contact form is told "Notre équipe vous recontactera" and
-no one is ever notified. Either wire both to a real endpoint (a Server Action
-posting to the API is the natural fit) or disable the forms until the backend
-exists. Shipping them as-is loses leads and misleads users.
+**Newsletter — still open.** `src/features/newsletter/newsletterSection.tsx`
+sets `submitted` and clears the input; nothing is sent. The catalogue has no
+newsletter endpoint. Wire it to a mailing provider or hide it.
 
 ### 1.3 Property imagery is missing and the hero is 12 MB
 
@@ -78,12 +78,16 @@ translated — the API will need to serve them per-locale if that is a requireme
 
 ### 1.5 Set the environment variables
 
-See `.env.example`. Two are required:
+Three are required:
 
 | Variable | Why |
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | Canonical origin. Drives canonicals, hreflang, sitemap, JSON-LD. |
-| `NEXT_PUBLIC_API_URL` | Absolute backend base URL. Falls back to relative `/api`. |
+| `NEXT_PUBLIC_API_URL` | NovaHousing API origin, e.g. `http://localhost:8080` in development. |
+| `NEXT_PUBLIC_AGENCY_KEY` | The agency's public key, sent as `X-Agency-Key`. **Unset, every property page silently serves the mock listings.** |
+
+The agency key is not a secret — the browser needs it for the contact form and
+the page-view beacon, and it only selects which agency's public data comes back.
 
 `NEXT_PUBLIC_*` values are **inlined at build time**. Changing one requires a
 rebuild, not a restart. Never put a secret behind that prefix.
@@ -94,34 +98,38 @@ index the wrong host.
 
 ---
 
-## 2. What the data layer expects from the backend
+## 2. The data layer and the catalogue API
 
-There is no property API yet. Everything is served from `mockProperties` behind
-a single seam: **`src/services/properties.adapter.ts`**. Swapping to HTTP touches
-that file only — each function already carries a commented `apiGet` call showing
-the intended endpoint.
+Listings come from the NovaHousing **public catalogue** (`docs/API.md`, section
+*Public catalogue*) behind a single seam: **`src/services/properties.adapter.ts`**.
+It maps catalogue responses onto the `Property` shape the pages render, and
+falls back to `mockProperties` when `NEXT_PUBLIC_AGENCY_KEY` is unset.
 
-| Endpoint | Returns |
+| Site function | Catalogue call |
 |---|---|
-| `GET /properties?<filters>` | `{ items, total, page, pageSize, totalPages }` |
-| `GET /properties/featured?limit=` | `Property[]` |
-| `GET /properties/:slug` | `Property` (404 maps to `null`) |
-| `GET /properties/slugs` | `string[]` |
+| `fetchProperties` (`/properties`, home "latest") | `GET /public/listings` |
+| `fetchFeaturedProperties` | `GET /public/listings?sort=newest` — the catalogue has no featured flag |
+| `fetchPropertyBySlug` | `GET /public/properties/:slug` (404 maps to `null`) |
+| `fetchPropertySlugs` (sitemap, static params) | pages through `GET /public/listings`, first 1,000 listings |
+| Contact form | `POST /public/contact` (browser) |
+| Property page view | `POST /public/properties/:slug/view` (browser, once per tab session) |
 
-Query params are defined by `propertyQuerySchema` in
-`src/features/properties/property.query.ts`: `transactionType`, `propertyType`,
-`city`, `neighborhood`, `priceMin`, `priceMax`, `bedrooms`, `bathrooms`,
-`equipped`, `sort`, `page`, `pageSize`.
+Every read sends `?lang=` from the site locale (`fr` → `FR`, `en` → `EN`), so
+property titles and descriptions are served translated when the agency has a
+translation.
 
-Two mismatches to settle with the backend team:
+Limits of the catalogue the UI still exposes:
 
-1. The mocks store display labels (`"Apartment"`, `"Villa"`) while URLs and
-   filters use slugs (`appartment`, `villa`). `CATEGORY_TO_TYPE` in the adapter
-   bridges this. Have the API return slugs and delete that map.
-2. `transactionType` is `"Rent"`/`"Sale"` in mocks, `rent`/`sale` in the schema.
-
-`Property` requires `createdAt` (ISO 8601, drives `newest`/`oldest`) and
-`isFeatured` (drives the landing carousel).
+- **No `neighborhood`, `bathrooms` or `equipped` filter.** The catalogue has
+  none, and filtering one fetched page would break the totals and paging. The
+  search bar hides those three controls whenever the catalogue is the source
+  (`isCatalogueEnabled()` in `src/config/site.ts`); old URLs carrying them are
+  ignored.
+- **`category` takes one value.** `house` filters on `MAISON` only (not
+  `DUPLEX`/`RIAD`), `appartment` on `APARTMENT` only (not `STUDIO`).
+- **Sorts** are `newest`, `price-asc`, `price-desc`; `pageSize` is capped at 20.
+- **A property with two live listings** (e.g. a sale and a holiday let) shows
+  its most recently published one on the detail page.
 
 ### Cache invalidation
 

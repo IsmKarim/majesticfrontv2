@@ -10,6 +10,7 @@ import {
     fetchPropertySlugs,
 } from "./properties.adapter";
 import { buildPropertyQuery, type PropertyQuery } from "@/features/properties/property.query";
+import { toCatalogueLanguage } from "@/i18n/locales";
 import type { Property } from "@/types/property.type";
 
 /**
@@ -17,6 +18,8 @@ import type { Property } from "@/types/property.type";
  *
  * Each function is a `use cache` scope, so its arguments form the cache key —
  * distinct filter combinations get distinct entries with no manual key building.
+ * The locale is one of those arguments: the catalogue serves each property's
+ * title and description in the requested language, so FR and EN are cached apart.
  * Tags let a future admin mutation call `updateTag("properties")` to flush the
  * whole listing set, or `updateTag("property:<slug>")` for a single listing.
  */
@@ -28,38 +31,41 @@ export const PROPERTY_TAGS = {
     bySlug: (slug: string) => `property:${slug}`,
 } as const;
 
-export async function getProperties(query: PropertyQuery): Promise<Paginated<Property>> {
+export async function getProperties(query: PropertyQuery, locale: string): Promise<Paginated<Property>> {
     "use cache";
     cacheLife("hours");
     cacheTag(PROPERTY_TAGS.all);
 
-    return fetchProperties(query);
+    return fetchProperties(query, toCatalogueLanguage(locale));
 }
 
-export async function getFeaturedProperties(limit = 6): Promise<Property[]> {
+export async function getFeaturedProperties(locale: string, limit = 6): Promise<Property[]> {
     "use cache";
     cacheLife("hours");
     cacheTag(PROPERTY_TAGS.all, PROPERTY_TAGS.featured);
 
-    return fetchFeaturedProperties(limit);
+    return fetchFeaturedProperties(limit, toCatalogueLanguage(locale));
 }
 
 /** The landing page's second list: most recent listings, newest first. */
-export async function getLatestProperties(limit = 6): Promise<Property[]> {
+export async function getLatestProperties(locale: string, limit = 6): Promise<Property[]> {
     "use cache";
     cacheLife("hours");
     cacheTag(PROPERTY_TAGS.all);
 
-    const { items } = await fetchProperties(buildPropertyQuery({ sort: "newest", pageSize: limit }));
+    const { items } = await fetchProperties(
+        buildPropertyQuery({ sort: "newest", pageSize: limit }),
+        toCatalogueLanguage(locale),
+    );
     return items;
 }
 
-export async function getPropertyBySlug(slug: string): Promise<Property | null> {
+export async function getPropertyBySlug(slug: string, locale: string): Promise<Property | null> {
     "use cache";
     cacheLife("days");
     cacheTag(PROPERTY_TAGS.all, PROPERTY_TAGS.bySlug(slug));
 
-    return fetchPropertyBySlug(slug);
+    return fetchPropertyBySlug(slug, toCatalogueLanguage(locale));
 }
 
 /** Backs `generateStaticParams` on the detail route and the sitemap. */

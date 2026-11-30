@@ -11,9 +11,6 @@ const SORT_OPTIONS: { value: PropertySort; labelKey: string }[] = [
     { value: "price-asc", labelKey: "sortPriceAsc" },
     { value: "price-desc", labelKey: "sortPriceDesc" },
     { value: "newest", labelKey: "sortNewest" },
-    { value: "oldest", labelKey: "sortOldest" },
-    { value: "size-desc", labelKey: "sortSizeDesc" },
-    { value: "size-asc", labelKey: "sortSizeAsc" },
 ];
 
 export default function ViewToolBar() {

@@ -7,6 +7,7 @@ import ContactForm from "@/features/contact/contactForm";
 import { ContactFormValues } from "@/features/contact/contact.schema";
 import { siteConfig } from "@/config/site";
 import { toaster } from "@/components/ui/toaster";
+import { ContactError, sendContactMessage } from "@/services/catalogue.browser";
 import { useTranslations } from "next-intl";
 
 const { street, city, country } = siteConfig.contact.address;
@@ -20,14 +21,29 @@ const CONTACT_DETAILS = [
 
 export default function ContactPage() {
     const t = useTranslations("contact");
-    // TODO: wire to a real backend endpoint once the API exists
+    // Sent from the browser: the endpoint is rate limited per visitor IP.
     const handleSubmit = async (values: ContactFormValues) => {
-        void values;
-        toaster.create({
-            title: t("successTitle"),
-            description: t("successBody"),
-            type: "success",
-        });
+        try {
+            await sendContactMessage({
+                firstName: values.firstName,
+                lastName: values.lastName,
+                email: values.email,
+                phone: values.phoneNumber,
+                body: values.message,
+            });
+            toaster.create({
+                title: t("successTitle"),
+                description: t("successBody"),
+                type: "success",
+            });
+        } catch (error) {
+            const rateLimited = error instanceof ContactError && error.status === 429;
+            toaster.create({
+                title: t("errorTitle"),
+                description: t(rateLimited ? "errorRateLimited" : "errorBody"),
+                type: "error",
+            });
+        }
     };
 
     return (
