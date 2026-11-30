@@ -3,14 +3,14 @@ import NextLink from "next/link";
 import PropertyCarousel from "./components/propertyCarousel";
 import Reveal from "@/components/ui/reveal";
 import Iconify from "@/components/ui/iconify";
-import { getFeaturedProperties } from "@/services/properties.service";
+import { getFeaturedProperties, orEmpty } from "@/services/properties.service";
 import { getLocale, getTranslations } from "next-intl/server";
 import { buildPropertyHref } from "./property.query";
 
 export default async function FeaturedPropertySection() {
   const t = await getTranslations("home.featured");
   const tc = await getTranslations("common");
-  const properties = await getFeaturedProperties(await getLocale());
+  const properties = await orEmpty(getFeaturedProperties(await getLocale()), "featured listings");
   if (properties.length === 0) return null;
 
   return (

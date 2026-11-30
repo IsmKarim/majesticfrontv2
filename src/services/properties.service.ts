@@ -24,6 +24,23 @@ import type { Property } from "@/types/property.type";
  * whole listing set, or `updateTag("property:<slug>")` for a single listing.
  */
 
+/**
+ * For page sections that are nice-to-have (the landing carousels): an API
+ * outage hides the section instead of failing the whole page with a 500.
+ *
+ * Deliberately outside the `use cache` functions — a thrown error is not
+ * cached, whereas a fallback returned from inside would be, and would keep
+ * the section empty for hours after the API is back.
+ */
+export async function orEmpty<T>(load: Promise<T[]>, what: string): Promise<T[]> {
+    try {
+        return await load;
+    } catch (error) {
+        console.error(`[properties] ${what} unavailable, section hidden:`, error);
+        return [];
+    }
+}
+
 /** Tag names, kept here so revalidation callers don't hand-write strings. */
 export const PROPERTY_TAGS = {
     all: "properties",

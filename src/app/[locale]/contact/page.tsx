@@ -7,7 +7,7 @@ import ContactForm from "@/features/contact/contactForm";
 import { ContactFormValues } from "@/features/contact/contact.schema";
 import { siteConfig } from "@/config/site";
 import { toaster } from "@/components/ui/toaster";
-import { ContactError, sendContactMessage } from "@/services/catalogue.browser";
+import { PublicApiError, sendContactMessage } from "@/services/catalogue.browser";
 import { useTranslations } from "next-intl";
 
 const { street, city, country } = siteConfig.contact.address;
@@ -37,7 +37,7 @@ export default function ContactPage() {
                 type: "success",
             });
         } catch (error) {
-            const rateLimited = error instanceof ContactError && error.status === 429;
+            const rateLimited = error instanceof PublicApiError && error.status === 429;
             toaster.create({
                 title: t("errorTitle"),
                 description: t(rateLimited ? "errorRateLimited" : "errorBody"),

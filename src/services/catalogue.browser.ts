@@ -1,11 +1,18 @@
 import { siteConfig } from "@/config/site";
-import type { CatalogueContactInput, CatalogueErrorEnvelope, CatalogueLanguage } from "@/types/catalogue.type";
+import type {
+    CatalogueContactInput,
+    CatalogueErrorEnvelope,
+    CatalogueLanguage,
+    ClientFormResponse,
+    FicheSubmission,
+} from "@/types/catalogue.type";
 
 /**
  * The public catalogue calls that must leave from the visitor's browser, not
  * from our server.
  *
- * Both are rate limited per client IP (contact 5/min, views 60/min). Proxied
+ * All are rate limited per client IP (contact 5/min, views 60/min, client
+ * forms 20/min). Proxied
  * through Next, every visitor would share the server's IP and the whole site
  * would get five enquiries a minute. CORS on `/public/*` accepts any origin, and
  * the agency key is public by design, so calling the API directly is safe.
@@ -20,34 +27,57 @@ const headers = {
     "X-Agency-Key": siteConfig.api.agencyKey,
 };
 
-/** A refused contact request. `status` 429 means the visitor is sending too fast. */
-export class ContactError extends Error {
+/**
+ * A refused public request. `status` 429 means the visitor is sending too fast;
+ * `details` carries the API's per-field reasons on a 422.
+ */
+export class PublicApiError extends Error {
     readonly status: number;
     readonly details?: Record<string, unknown>;
 
     constructor(status: number, message: string, details?: Record<string, unknown>) {
         super(message);
-        this.name = "ContactError";
+        this.name = "PublicApiError";
         this.status = status;
         this.details = details;
     }
 }
 
-/** Lands in the agency's lead inbox. Resolves to the new message's id. */
-export async function sendContactMessage(input: CatalogueContactInput): Promise<string> {
-    const res = await fetch(url("public/contact"), {
-        method: "POST",
-        headers,
-        body: JSON.stringify(input),
-    });
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const res = await fetch(url(path), { ...init, headers });
 
     if (!res.ok) {
         const body = (await res.json().catch(() => null)) as Partial<CatalogueErrorEnvelope> | null;
-        throw new ContactError(res.status, body?.message ?? `Contact request failed: ${res.status}`, body?.details);
+        throw new PublicApiError(res.status, body?.message ?? `Request failed: ${res.status}`, body?.details);
     }
 
-    const { id } = (await res.json()) as { received: true; id: string };
+    return (await res.json()) as T;
+}
+
+/** Lands in the agency's lead inbox. Resolves to the new message's id. */
+export async function sendContactMessage(input: CatalogueContactInput): Promise<string> {
+    const { id } = await request<{ received: true; id: string }>("public/contact", {
+        method: "POST",
+        body: JSON.stringify(input),
+    });
     return id;
+}
+
+/**
+ * A form an agent sent the client (`{websiteUrl}/fiche/{token}`). 404: not this
+ * agency's, or no such link. 410: used, revoked or expired —
+ * `details.status` says which.
+ */
+export function openClientForm(token: string): Promise<ClientFormResponse> {
+    return request(`public/client-forms/${encodeURIComponent(token)}`, { cache: "no-store" });
+}
+
+/** Sends the client's answers back. Spends the link. */
+export async function submitClientForm(token: string, body: FicheSubmission): Promise<void> {
+    await request(`public/client-forms/${encodeURIComponent(token)}`, {
+        method: "POST",
+        body: JSON.stringify(body),
+    });
 }
 
 /**

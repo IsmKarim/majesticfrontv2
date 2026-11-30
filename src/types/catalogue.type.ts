@@ -175,3 +175,96 @@ export interface CatalogueErrorEnvelope {
     timestamp: string;
     path: string;
 }
+
+// ── Client forms (`/public/client-forms/:token`) ─────────────────────────────
+
+export type ClientFormKind =
+    | "FICHE"
+    | "MANDATE_DETAILS"
+    | "VIEWING_FEEDBACK"
+    | "OFFER"
+    | "RENTAL_APPLICATION"
+    | "GUEST_CHECKIN";
+
+export type ClientType = "INDIVIDUAL" | "COMPANY";
+
+export type RequestTimeframe = "WITHIN_1_MONTH" | "MONTHS_1_3" | "MONTHS_3_6" | "MONTHS_6_12" | "LATER";
+
+/** The fiche fields a client can fill in. `phone` is a list: a client can have several. */
+export interface FicheClientFields {
+    firstName?: string | null;
+    lastName?: string | null;
+    sex?: "MALE" | "FEMALE" | null;
+    job?: string | null;
+    cin?: string | null;
+    maritalStatus?: "MARRIED" | "SINGLE" | "OTHER" | null;
+    companyName?: string | null;
+    tradeName?: string | null;
+    legalForm?: string | null;
+    ice?: string | null;
+    rc?: string | null;
+    rcCity?: string | null;
+    taxId?: string | null;
+    website?: string | null;
+    phone?: string[] | null;
+    email?: string | null;
+    addressLine?: string | null;
+    addressCity?: string | null;
+    postalCode?: string | null;
+    /** ISO 3166-1 alpha-2. */
+    country?: string | null;
+}
+
+export type FicheClientField = keyof FicheClientFields;
+
+/** What the client is looking for. Money and areas are numeric strings. */
+export interface FicheRequestFields {
+    transactionType?: CatalogueTransactionType;
+    categories?: CatalogueCategory[];
+    cities?: string[];
+    budgetMin?: string;
+    budgetMax?: string;
+    currency?: string;
+    minBedrooms?: number;
+    minBathrooms?: number;
+    minTotalArea?: string;
+    requiredAmenities?: CatalogueAmenity[];
+    isFurnished?: boolean;
+    /** `YYYY-MM-DD`. Exclusive with `timeframe`. */
+    targetDate?: string;
+    timeframe?: RequestTimeframe;
+    notes?: string;
+}
+
+interface ClientFormBase {
+    agency: { name: string; logoUrl: string | null; defaultCurrency: string };
+}
+
+/** `GET` for a FICHE: the fields to show, in order, and what is already known. */
+export interface FicheFormResponse extends ClientFormBase {
+    form: {
+        kind: "FICHE";
+        requiresConsent: boolean;
+        clientType: ClientType;
+        isNewClient: boolean;
+        includeRequest: boolean;
+        expiresAt: string;
+        fields: FicheClientField[];
+    };
+    client: FicheClientFields;
+    /** The pre-filled request, or `null` when the form does not ask for one. */
+    request: Partial<FicheRequestFields> | null;
+}
+
+/** Any other kind — rendered by its own page, not by the fiche form. */
+export interface OtherClientFormResponse extends ClientFormBase {
+    form: { kind: Exclude<ClientFormKind, "FICHE">; expiresAt: string; requiresConsent: boolean };
+}
+
+export type ClientFormResponse = FicheFormResponse | OtherClientFormResponse;
+
+/** `POST` for a FICHE. `request` exactly when the form asks for one. */
+export interface FicheSubmission {
+    client: FicheClientFields;
+    request?: FicheRequestFields;
+}

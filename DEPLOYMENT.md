@@ -127,6 +127,15 @@ falls back to `mockProperties` when `NEXT_PUBLIC_AGENCY_KEY` is unset.
 | `fetchPropertySlugs` (sitemap, static params) | pages through `GET /public/listings`, first 1,000 listings |
 | Contact form | `POST /public/contact` (browser) |
 | Property page view | `POST /public/properties/:slug/view` (browser, once per tab session) |
+| Client form link `/fiche/{token}` | `GET` / `POST /public/client-forms/:token` (browser) |
+
+**Client form links.** The back office sends clients `{websiteUrl}/fiche/{token}`
+(`src/app/[locale]/fiche/[token]`), so the agency's `websiteUrl` in NovaHousing
+must be this site's origin. The page loads and submits entirely in the browser
+(the token is a credential, and the client's details must never enter the server
+cache) and is `noindex`. Only the `FICHE` kind is implemented; links of the other
+kinds (`MANDATE_DETAILS`, `VIEWING_FEEDBACK`, `OFFER`, `RENTAL_APPLICATION`,
+`GUEST_CHECKIN`) open a polite "contact your advisor" notice.
 
 Every read sends `?lang=` from the site locale (`fr` → `FR`, `en` → `EN`), so
 property titles and descriptions are served translated when the agency has a
