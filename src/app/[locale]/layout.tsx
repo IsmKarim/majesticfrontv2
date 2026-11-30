@@ -2,6 +2,7 @@
 import type { Metadata, Viewport } from 'next';
 import { ReactNode } from 'react';
 
+import { GoogleAnalytics } from '@next/third-parties/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 
@@ -162,6 +163,10 @@ export default async function RootLayout({
           </Provider>
         </NextIntlClientProvider>
       </body>
+      {/* GA4 via gtag.js, loaded after hydration. Rendered only when NEXT_PUBLIC_GA_ID is set at build time. */}
+      {siteConfig.analytics.googleAnalyticsId && (
+        <GoogleAnalytics gaId={siteConfig.analytics.googleAnalyticsId} />
+      )}
     </html>
   );
 }

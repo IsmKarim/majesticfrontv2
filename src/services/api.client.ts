@@ -72,6 +72,18 @@ export async function apiGet<T>(
 
     if (!res.ok) throw await toApiError(res, path);
 
+    // A 200 HTML page means NEXT_PUBLIC_API_URL points at a website, not the API.
+    // Say so instead of letting res.json() fail with "Unexpected token '<'".
+    const contentType = res.headers.get("content-type") ?? "";
+    if (!contentType.includes("json")) {
+        throw new ApiError(
+            res.status,
+            path,
+            `Expected JSON from ${url} but got "${contentType || "no content type"}". ` +
+                `Check NEXT_PUBLIC_API_URL (currently "${siteConfig.api.baseUrl}").`,
+        );
+    }
+
     return (await res.json()) as T;
 }
 
