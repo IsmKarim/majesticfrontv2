@@ -7,7 +7,7 @@
     "retry": "Try again",
     "close": "Close",
     "toggleTheme": "Toggle theme",
-    "homeLink": "Majestic Keys — Home",
+    "homeLink": "Majestic Keys - Home",
     "logoAlt": "Majestic Keys logo",
     "language": "Language",
     "changeLanguage": "Change language"
@@ -113,7 +113,7 @@
       "title": "One vision, a lasting legacy",
       "body": "Majestic Keys was born in Kénitra from a simple conviction: prestige real estate deserves an approach equal to its demands. Far from standardised transactions, we built a human-scale agency where every file is handled with the rigour and discretion of a genuinely bespoke service.",
       "body2": "Over the years our network has extended into the kingdom's most sought-after neighbourhoods, giving us access to rare properties that are often invisible on the open market. That closeness to the ground, combined with sharp legal and tax expertise, makes us the trusted partner of a demanding Moroccan and international clientele.",
-      "signature": "— The Majestic Keys team",
+      "signature": "- The Majestic Keys team",
       "experienceLabel": "Years of experience",
       "imageAlt": "Majestic Keys villa"
     },
@@ -234,11 +234,11 @@
       "title": "Curated listings",
       "subtitle": "An exclusive selection of the kingdom's most prestigious properties, from contemporary villas to historic estates.",
       "metaTitle": "Properties",
-      "metaTitlePaged": "Properties — page {page}",
+      "metaTitlePaged": "Properties - page {page}",
       "metaDescription": "Browse the Majestic Keys selection: villas, apartments and exceptional properties for sale and to rent across Morocco.",
-      "resultCount": "{count, plural, =0 {No listings} one {# listing} other {# listings}} — page {page} of {totalPages}",
+      "resultCount": "{count, plural, =0 {No listings} one {# listing} other {# listings}} - page {page} of {totalPages}",
       "emptyTitle": "No properties match your search",
-      "emptyBody": "Try widening your criteria — a broader budget, or a different city."
+      "emptyBody": "Try widening your criteria - a broader budget, or a different city."
     },
     "toolbar": {
       "grid": "Grid",
@@ -389,8 +389,9 @@
   },
   "errors": {
     "title": "Something went wrong",
-    "body": "We couldn't load this page. Try again in a moment — if the problem persists, contact our team.",
+    "body": "We couldn't load this page. Try again in a moment - if the problem persists, contact our team.",
     "reference": "Reference: {digest}",
+    "retry": "Try again",
     "notFoundEyebrow": "Error 404",
     "notFoundTitle": "This page doesn't exist",
     "notFoundBody": "The property you are looking for may have been sold, let, or withdrawn from our selection.",

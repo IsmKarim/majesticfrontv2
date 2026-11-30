@@ -78,7 +78,7 @@ translated — the API will need to serve them per-locale if that is a requireme
 
 ### 1.5 Set the environment variables
 
-Three are required:
+See `.env.example`. Three are required:
 
 | Variable | Why |
 |---|---|
@@ -198,9 +198,10 @@ locale resolution and redirects.
 
 ## 5. Not wired up
 
-- **Analytics.** `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_FB_PIXEL_ID` and
-  `NEXT_PUBLIC_HOTJAR_ID` are read into `siteConfig.analytics` but no component
-  ever renders a script tag. Setting them does nothing today.
+- **Analytics.** `NEXT_PUBLIC_GA_ID` is wired: the root layout renders
+  `<GoogleAnalytics>` from `@next/third-parties` when it is set.
+  `NEXT_PUBLIC_FB_PIXEL_ID` and `NEXT_PUBLIC_HOTJAR_ID` are read into
+  `siteConfig.analytics` but nothing renders them; setting them does nothing today.
 - **Error reporting.** Both error boundaries only `console.error`. Wire Sentry
   or equivalent — otherwise production failures are invisible.
 - **`og-image.jpg` does not exist.** `siteConfig.ogImage` points at
