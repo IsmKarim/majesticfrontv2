@@ -5,10 +5,10 @@ import { ReactNode } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 
-import { locales, defaultLocale, type Locale } from '@/i18n/locales';
+import { locales, defaultLocale, HTML_LANG, type Locale } from '@/i18n/locales';
 import { ogLocales } from '@/config/seo';
 import { siteConfig } from '@/config/site';
-import { cormorant_garamond, display } from '@/theme/fonts';
+import { cormorant_garamond, display, noto_serif_sc } from '@/theme/fonts';
 import './globals.css';
 import { Provider } from '@/components/ui/provider';
 import { Box } from '@chakra-ui/react';
@@ -49,8 +49,7 @@ export async function generateMetadata({
     alternates: {
       canonical: localePath || '/',
       languages: {
-        fr: '/',
-        en: '/en',
+        ...Object.fromEntries(locales.map((l) => [l, l === defaultLocale ? '/' : `/${l}`])),
         'x-default': '/',
       },
     },
@@ -146,7 +145,11 @@ export default async function RootLayout({
   setRequestLocale(locale);
   const messages = await getMessages();
   return (
-    <html lang={locale} suppressHydrationWarning className={cormorant_garamond.variable}>
+    <html
+      lang={HTML_LANG[locale as Locale] ?? locale}
+      suppressHydrationWarning
+      className={`${cormorant_garamond.variable} ${noto_serif_sc.variable}`}
+    >
       <body className={cormorant_garamond.variable}>
         <RealEstateAgentJsonLd />
         <NextIntlClientProvider locale={locale} messages={messages}>

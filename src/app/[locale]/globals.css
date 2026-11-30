@@ -1,3 +1,9 @@
 body {
     background-color: #F9F5EC;
 }
+
+/* Chinese has no italic: browsers fake one by slanting the characters. The
+   accent words in headings keep their colour and lose the slant. */
+:lang(zh) * {
+    font-style: normal !important;
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { intlLocale } from "@/i18n/locales";
 import { categoryToPropertyType } from "@/config/propertyOptions";
 import { Box, Text, Grid, GridItem, Flex, Icon } from "@chakra-ui/react";
 import type { ReactNode } from "react";
@@ -147,7 +148,7 @@ export default function PropertyDetails({
   const locale = useLocale();
 
   // Currency stays MAD; the locale decides grouping and symbol placement.
-  const formattedPrice = new Intl.NumberFormat(`${locale}-MA`, {
+  const formattedPrice = new Intl.NumberFormat(intlLocale(locale), {
     style: "currency",
     currency: "MAD",
     maximumFractionDigits: 0,

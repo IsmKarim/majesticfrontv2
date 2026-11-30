@@ -8,4 +8,5 @@ import type { Locale } from "@/i18n/locales";
 export const ogLocales: Record<Locale, string> = {
   fr: "fr_FR",
   en: "en_US",
+  zh: "zh_CN",
 };

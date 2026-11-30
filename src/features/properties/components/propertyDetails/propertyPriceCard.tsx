@@ -5,6 +5,7 @@
 import { Box, Button, HStack, Icon, Link, Text, VStack } from "@chakra-ui/react";
 import { FiDownload } from "react-icons/fi";
 import { useLocale, useTranslations } from "next-intl";
+import { defaultLocale, intlLocale } from "@/i18n/locales";
 
 import { siteConfig } from "@/config/site";
 import { buildWhatsAppHref } from "@/features/properties/whatsapp";
@@ -29,9 +30,9 @@ export default function PriceCard({
   const t = useTranslations("properties.detail");
   const locale = useLocale();
 
-  const formatted = new Intl.NumberFormat(locale === "en" ? "en-MA" : "fr-MA").format(price);
+  const formatted = new Intl.NumberFormat(intlLocale(locale)).format(price);
 
-  const listingUrl = `${siteConfig.url}${locale === "fr" ? "" : `/${locale}`}/properties/${slug}`;
+  const listingUrl = `${siteConfig.url}${locale === defaultLocale ? "" : `/${locale}`}/properties/${slug}`;
   const whatsAppHref = buildWhatsAppHref(
     siteConfig.contact.whatsapp,
     t("viewingRequestMessage", { title, ref: propertyRef, url: listingUrl }),

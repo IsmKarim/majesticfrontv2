@@ -1,6 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { intlLocale } from "@/i18n/locales";
 import * as React from "react";
 import {
   Box,
@@ -83,6 +84,7 @@ function LabeledSlider({
 export default function PropertyMortgage({ price }: PropertyMortgageProps) {
   const t = useTranslations("properties.mortgage");
   const td = useTranslations("properties.detail");
+  const locale = useLocale();
   const [downPaymentPercent, setDownPaymentPercent] = React.useState(20);
   const [interestRate, setInterestRate] = React.useState(4);
   const [termYears, setTermYears] = React.useState(20);
@@ -140,7 +142,7 @@ export default function PropertyMortgage({ price }: PropertyMortgageProps) {
           value={downPaymentPercent}
           onChange={setDownPaymentPercent}
           suffix="%"
-          hint={new Intl.NumberFormat("fr-MA", { style: "currency", currency: "MAD", maximumFractionDigits: 0 }).format((price * downPaymentPercent) / 100)}
+          hint={new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency: "MAD", maximumFractionDigits: 0 }).format((price * downPaymentPercent) / 100)}
         />
 
         <LabeledSlider

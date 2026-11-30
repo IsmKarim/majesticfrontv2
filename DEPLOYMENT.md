@@ -73,8 +73,22 @@ Two things still need a human:
   document when the root layout itself fails, so no i18n provider is mounted and
   no locale is knowable. This is the one intentional exception.
 
-Property records (titles, descriptions, neighbourhoods) are data and are not
-translated — the API will need to serve them per-locale if that is a requirement.
+**Chinese (`/zh`, Simplified) was added** for the agency's Chinese clients:
+`src/messages/zh.json` is at parity with `fr`/`en`. Same caveat as English: it is
+a first-pass translation and needs a native-speaker review before launch,
+headlines and the SEO block especially. Chinese headings use Noto Serif SC
+(loaded only on pages that contain Chinese characters), and italics are
+switched off under `:lang(zh)`.
+
+**The PDF brochure is not yet Chinese.** Its vendored Cormorant fonts have no
+CJK glyphs, so `/zh` visitors get the French brochure. To fix it, register a
+Simplified Chinese static TTF (e.g. Noto Serif SC Regular/SemiBold, ~10 MB
+each) in `src/features/brochure/brochureTheme.ts` and drop the `zh` exception
+in `src/app/api/properties/[slug]/brochure/route.tsx`.
+
+Property titles and descriptions come from the catalogue in the visitor's
+language (`?lang=FR|EN|ZH`) when the agency has saved a translation, and in
+the original language otherwise.
 
 ### 1.5 Set the environment variables
 

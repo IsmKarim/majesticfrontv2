@@ -15,6 +15,7 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 const LANGUAGE_NAMES: Record<Locale, string> = {
     fr: "Français",
     en: "English",
+    zh: "中文",
 };
 
 export default function LocaleSwitcher({ variant = "menu" }: { variant?: "menu" | "inline" }) {

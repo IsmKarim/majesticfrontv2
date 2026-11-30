@@ -7,6 +7,7 @@ import type { Property } from "@/types/property.type";
 import type { BrochurePhoto } from "./brochureData";
 import { activeAmenityKeys, propertyTypeKey, transactionKey } from "./brochureData";
 import { FONT_FAMILY, logoBuffer, palette } from "./brochureTheme";
+import { intlLocale } from "@/i18n/locales";
 
 /** Everything the template needs that isn't on `Property`, resolved by the caller. */
 export interface BrochureStrings {
@@ -199,7 +200,7 @@ export function BrochureDocument({
     strings: BrochureStrings;
     locale: string;
 }) {
-    const nf = new Intl.NumberFormat(locale === "en" ? "en-MA" : "fr-MA");
+    const nf = new Intl.NumberFormat(intlLocale(locale));
     const amenities = activeAmenityKeys(property);
 
     const pricePerSqm =

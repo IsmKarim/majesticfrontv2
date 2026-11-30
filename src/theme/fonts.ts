@@ -1,10 +1,24 @@
-import { Cormorant_Garamond, Fraunces,  Montserrat,  Poppins } from "next/font/google";
+import { Cormorant_Garamond, Fraunces,  Montserrat,  Poppins, Noto_Serif_SC } from "next/font/google";
 
 export const cormorant_garamond = Cormorant_Garamond({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700"],
   variable: "--font-cormorant-garamond",
   display: "swap",
+});
+
+/**
+ * Chinese glyphs, which Cormorant does not have. Listed after it in the stacks
+ * below, so Latin text keeps Cormorant and only CJK characters fall through.
+ * Google serves CJK in unicode-range slices: a French or English page loads
+ * none of it, a Chinese page only the slices its characters need. Hence no
+ * preload — preloading would fetch slices every page pays for.
+ */
+export const noto_serif_sc = Noto_Serif_SC({
+  weight: ["400", "600"],
+  variable: "--font-noto-serif-sc",
+  display: "swap",
+  preload: false,
 });
 
 export const display = Fraunces({
@@ -16,8 +30,8 @@ export const display = Fraunces({
 });
 
 export const fonts = {
-  body: { value: "var(--font-cormorant_garamond), system-ui, sans-serif" },
-  heading: { value: "var(--font-cormorant_garamond), system-ui, sans-serif" },
+  body: { value: "var(--font-cormorant_garamond), var(--font-noto-serif-sc), \"Songti SC\", SimSun, system-ui, sans-serif" },
+  heading: { value: "var(--font-cormorant_garamond), var(--font-noto-serif-sc), \"Songti SC\", SimSun, system-ui, sans-serif" },
   mono: { value: "Menlo, monospace" },
 };
 

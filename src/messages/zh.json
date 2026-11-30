@@ -1,0 +1,413 @@
+{
+  "common": {
+    "seeMore": "查看更多",
+    "seeAll": "浏览全部房源",
+    "previous": "上一页",
+    "next": "下一页",
+    "retry": "重试",
+    "close": "关闭",
+    "toggleTheme": "切换主题",
+    "homeLink": "Majestic Keys — 首页",
+    "logoAlt": "Majestic Keys 标志",
+    "language": "语言",
+    "changeLanguage": "切换语言"
+  },
+  "nav": {
+    "openMenu": "打开菜单",
+    "home": "首页",
+    "properties": "房源",
+    "buy": "购买",
+    "buyDescription": "浏览在售房源",
+    "rent": "租赁",
+    "rentDescription": "查找出租房源",
+    "about": "关于我们",
+    "team": "团队",
+    "services": "服务",
+    "contact": "联系我们"
+  },
+  "footer": {
+    "tagline": "盖尼特拉及周边的臻选房产。低调、高效、量身定制。",
+    "explore": "探索",
+    "resources": "资源",
+    "contactTitle": "联系我们",
+    "faq": "常见问题",
+    "privacy": "隐私政策",
+    "terms": "条款与条件",
+    "careers": "招聘",
+    "privacyShort": "隐私",
+    "termsShort": "条款",
+    "rights": "版权所有。",
+    "bookCall": "预约咨询",
+    "ctaTitle": "准备好推进您的置业计划了吗？",
+    "ctaBody": "今天就联系我们，或预约看房。",
+    "message": "留言",
+    "call": "致电",
+    "visit": "预约看房",
+    "navigation": "导航",
+    "support": "支持",
+    "details": "联系方式"
+  },
+  "home": {
+    "hero": {
+      "eyebrow": "盖尼特拉房地产经纪公司",
+      "titleLead": "盖尼特拉",
+      "titleAccent": "高端",
+      "titleEnd": "房产经纪",
+      "trait1": "低调",
+      "trait2": "高效"
+    },
+    "agencyWord": {
+      "label": "卓越",
+      "title": "致辞",
+      "body": "在 Majestic Keys，我们相信豪华房产的价值不在于面积大小，而在于生活的艺术。我们的使命是提供量身定制的服务体验，让每一笔交易都以低调与高效为基石。",
+      "body2": "作为盖尼特拉市场的专家，我们为品味不凡的客户寻觅非凡居所。凭借独家人脉网络，我们能够接触到市场上未公开的独特房源。",
+      "cta": "了解我们的故事",
+      "experienceYears": "+15",
+      "experienceLabel": "年行业经验",
+      "imageAlt": "盖尼特拉城市风光"
+    },
+    "whyChooseUs": {
+      "eyebrow": "为何选择我们",
+      "title": "卓越服务，为您而来",
+      "portfolioTitle": "独家房源",
+      "portfolioBody": "优先获取未公开上市的房源，以及别处难觅的非凡物业。",
+      "serviceTitle": "专属服务",
+      "serviceBody": "每位客户都享有量身定制的全程陪伴，满足您最细致的需求。",
+      "expertiseTitle": "市场洞见",
+      "expertiseBody": "深谙摩洛哥房地产市场，助您做出安全、明智的投资。"
+    },
+    "stats": {
+      "years": "年专业经验",
+      "sold": "已售房产",
+      "satisfaction": "客户满意度"
+    },
+    "cities": {
+      "eyebrow": "服务城市",
+      "title": "魅力城市",
+      "listings": "{count, plural, =0 {暂无房源} other {# 套房源}}"
+    },
+    "featured": {
+      "eyebrow": "臻选系列",
+      "body": "匠心建筑，和谐空间，精致工艺",
+      "sale": "出售",
+      "rent": "出租"
+    },
+    "newsletter": {
+      "eyebrow": "专属资讯",
+      "title": "抢先获取我们的独家房源",
+      "body": "订阅即可第一时间收到我们的新上房源及高端市场分析。",
+      "placeholder": "您的电子邮箱",
+      "submit": "订阅",
+      "success": "感谢订阅！✓"
+    }
+  },
+  "about": {
+    "eyebrow": "关于我们",
+    "titleLead": "非凡房产的",
+    "titleAccent": "艺术",
+    "body": "十五年来，Majestic Keys 始终陪伴品味不凡的客户，在盖尼特拉及周边购置并提升非凡物业的价值。",
+    "metaTitle": "关于我们",
+    "metaDescription": "了解 Majestic Keys —— 盖尼特拉的高端房地产经纪公司：我们的故事、价值观与量身定制的服务理念。",
+    "story": {
+      "eyebrow": "我们的故事",
+      "title": "一个愿景，一份传承",
+      "body": "Majestic Keys 诞生于盖尼特拉，源于一个朴素的信念：高端房产理应得到与之相称的专业服务。我们摒弃千篇一律的交易模式，打造了一家以人为本的经纪公司，以真正定制化服务的严谨与低调对待每一份委托。",
+      "body2": "多年来，我们的网络已延伸至摩洛哥最受青睐的街区，使我们能够接触到公开市场上鲜见的稀缺房源。深耕本地的优势，加上扎实的法律与税务专业能力，让我们成为摩洛哥本地及国际高要求客户的信赖之选。",
+      "signature": "—— Majestic Keys 团队",
+      "experienceLabel": "年行业经验",
+      "imageAlt": "Majestic Keys 别墅"
+    },
+    "values": {
+      "eyebrow": "我们的价值观",
+      "title": "我们的坚持",
+      "excellenceTitle": "卓越",
+      "excellenceBody": "严格甄选，在项目的每一个环节都做到精益求精。",
+      "discretionTitle": "低调",
+      "discretionBody": "您的每一笔交易都将在严格保密的环境下进行。",
+      "efficiencyTitle": "高效",
+      "efficiencyBody": "快速、直接的响应，以恰当的节奏将您的愿望变为现实。"
+    }
+  },
+  "team": {
+    "eyebrow": "我们的团队",
+    "titleLead": "Majestic Keys",
+    "titleAccent": "背后的团队",
+    "body": "一支精干而专注的顾问、谈判专家与专业人士团队，在盖尼特拉及周边陪伴您完成置业的每一步。",
+    "metaTitle": "我们的团队",
+    "metaDescription": "认识 Majestic Keys 背后的顾问、谈判专家与专业人士 —— 盖尼特拉的高端房地产经纪公司。",
+    "grid": {
+      "eyebrow": "团队成员",
+      "title": "为您的项目保驾护航的专家",
+      "emailAria": "发送邮件给 {name}"
+    }
+  },
+  "services": {
+    "eyebrow": "我们的服务",
+    "titleLead": "卓越，",
+    "titleAccent": "贯穿每一步",
+    "body": "从首次看房到签约，乃至签约之后，Majestic Keys 将专业能力融入您置业计划的每一个阶段。",
+    "metaTitle": "我们的服务",
+    "metaDescription": "买卖、租赁、物业管理与资产顾问：Majestic Keys 在盖尼特拉为您提供量身定制的全程服务。",
+    "section": {
+      "eyebrow": "专业领域",
+      "title": "尊享服务",
+      "body": "我们提供用心、个性化、量身定制的服务。",
+      "selectionTitle": "购房与租房",
+      "selectionBody": "严格甄选符合国际最高标准的非凡房源。",
+      "vipTitle": "VIP 专属服务",
+      "vipBody": "专属房产管家服务，悉心打理您安居过程中的每一个细节，让您全然安心。",
+      "adviceTitle": "定制顾问",
+      "adviceBody": "法律与税务专业支持，优化您的房产资产，保障您的投资安全。"
+    },
+    "grid": {
+      "eyebrow": "服务内容",
+      "title": "满足每一种需求",
+      "saleTitle": "买卖",
+      "saleBody": "全程陪伴您购入或出售非凡物业，让您安心无忧。",
+      "rentalTitle": "租赁与管理",
+      "rentalBody": "一站式出租与物业管理，轻松实现回报最大化。",
+      "vipTitle": "VIP 专属服务",
+      "vipBody": "专属房产管家服务，以极致低调的方式打理每一个细节。",
+      "adviceTitle": "定制顾问",
+      "adviceBody": "法律与税务专业支持，保障交易安全，优化您的资产配置。",
+      "valuationTitle": "估价与增值",
+      "valuationBody": "精准的市场分析，揭示您房产的真实价值。",
+      "viewingTitle": "私人看房与线上看房",
+      "viewingBody": "根据您的时间安排看房，现场或远程皆可，周全细致。"
+    },
+    "process": {
+      "eyebrow": "服务流程",
+      "title": "有条不紊的流程",
+      "step1Title": "需求沟通",
+      "step1Body": "了解您的需求、期望，以及您想要购买或出售的房产类型。",
+      "step2Title": "房源甄选",
+      "step2Body": "我们的团队为您筛选最合适的机会，包括未公开上市的房源。",
+      "step3Title": "议价谈判",
+      "step3Body": "从报价到签约，我们在每个环节维护您的利益。",
+      "step4Title": "后续跟进",
+      "step4Body": "交易完成之后，我们的个性化服务仍将持续。"
+    }
+  },
+  "contact": {
+    "eyebrow": "联系我们",
+    "titleLead": "聊聊您的",
+    "titleAccent": "置业计划",
+    "body": "有任何疑问，或计划购买、出售、租赁房产？我们的团队将以低调高效的方式为您解答。",
+    "metaTitle": "联系我们",
+    "metaDescription": "联系 Majestic Keys，咨询您在盖尼特拉的置业计划：购买、出售、租赁或估价。",
+    "detailsTitle": "联系方式",
+    "addressLabel": "地址",
+    "phoneLabel": "电话",
+    "emailLabel": "电子邮箱",
+    "successTitle": "留言已发送",
+    "successBody": "我们的团队将尽快与您联系。",
+    "errorTitle": "发送失败",
+    "errorBody": "出现了问题。请重试，或直接致电我们。",
+    "errorRateLimited": "短时间内发送的留言过多，请稍等一分钟后再试。",
+    "form": {
+      "firstName": "名",
+      "lastName": "姓",
+      "email": "电子邮箱",
+      "phone": "电话",
+      "message": "留言",
+      "messagePlaceholder": "请告诉我们需要什么帮助……",
+      "submit": "发送留言",
+      "submitting": "发送中……",
+      "firstNamePlaceholder": "小明",
+      "lastNamePlaceholder": "王",
+      "emailPlaceholder": "wang@example.com",
+      "phonePlaceholder": "+86 138 0000 0000"
+    },
+    "validation": {
+      "firstNameMin": "名至少需要 2 个字符",
+      "lastNameMin": "姓至少需要 2 个字符",
+      "emailInvalid": "请输入有效的电子邮箱地址",
+      "phoneShort": "电话号码过短",
+      "phoneLong": "电话号码过长",
+      "phoneInvalid": "请输入有效的电话号码",
+      "messageMin": "留言至少需要 10 个字符",
+      "messageLong": "留言过长"
+    }
+  },
+  "properties": {
+    "list": {
+      "title": "臻选房源",
+      "subtitle": "独家甄选摩洛哥最具声望的房产，从现代别墅到历史庄园。",
+      "metaTitle": "房源",
+      "metaTitlePaged": "房源 — 第 {page} 页",
+      "metaDescription": "浏览 Majestic Keys 臻选房源：摩洛哥各地在售及出租的别墅、公寓与非凡物业。",
+      "resultCount": "{count, plural, =0 {暂无房源} other {共 # 套房源}} — 第 {page} 页，共 {totalPages} 页",
+      "emptyTitle": "没有符合条件的房源",
+      "emptyBody": "试试放宽条件 —— 调整预算，或选择其他城市。"
+    },
+    "toolbar": {
+      "grid": "网格",
+      "list": "列表",
+      "sortOrder": "排序",
+      "sortPriceAsc": "价格从低到高",
+      "sortPriceDesc": "价格从高到低",
+      "sortNewest": "最新发布",
+      "sortOldest": "最早发布",
+      "sortSizeDesc": "面积从大到小",
+      "sortSizeAsc": "面积从小到大"
+    },
+    "pagination": {
+      "label": "分页"
+    },
+    "card": {
+      "perSqm": "{price} 迪拉姆/平方米",
+      "price": "{price} 迪拉姆",
+      "perMonth": "/月",
+      "reference": "编号 {ref}",
+      "viewDetails": "查看房源",
+      "moreAmenities": "+{count}",
+      "floorNumber": "{floor} 楼",
+      "groundFloor": "底层"
+    },
+    "detail": {
+      "overview": "房源概览",
+      "amenities": "配套设施",
+      "propertyType": "房产类型",
+      "totalArea": "总面积",
+      "livingArea": "居住面积",
+      "bedrooms": "卧室",
+      "bathrooms": "浴室",
+      "parking": "停车位",
+      "squareMeters": "平方米",
+      "priceOnInquiry": "价格面议",
+      "requestViewing": "预约私人看房",
+      "downloadBrochure": "下载房源手册",
+      "advisorRole": "您的顾问",
+      "contactDirectly": "直接联系",
+      "furnished": "带家具",
+      "built": "建成年份",
+      "condition": "房屋状况",
+      "floor": "楼层",
+      "yes": "是",
+      "no": "否",
+      "parkingCount": "{count, plural, =0 {无车位} other {# 个车位}}",
+      "statusAvailable": "可售/可租",
+      "statusSold": "已售",
+      "statusRented": "已租",
+      "statusPending": "洽谈中",
+      "advisorName": "Zahri Mohammed",
+      "downPayment": "首付比例（%）",
+      "viewingRequestMessage": "您好，Majestic Keys：\n\n我对房源“{title}”（编号 {ref}）感兴趣，希望预约看房。\n\nBonjour, je suis intéressé(e) par ce bien (réf. {ref}) et souhaiterais organiser une visite.\n\n{url}",
+      "priceLabel": "价格"
+    },
+    "mortgage": {
+      "title": "房贷计算器",
+      "monthly": "预计月供",
+      "borrowed": "贷款金额",
+      "totalInterest": "利息总额",
+      "rate": "年利率",
+      "duration": "贷款年限（年）",
+      "disclaimer": "仅供参考，请以银行实际审批为准。"
+    },
+    "gallery": {
+      "unavailable": "图库暂不可用",
+      "allPhotos": "全部照片",
+      "morePhotos": "张更多照片",
+      "previousImage": "上一张",
+      "nextImage": "下一张",
+      "tagInterior": "室内",
+      "tagExterior": "室外",
+      "tagPool": "泳池",
+      "tagGarden": "花园",
+      "tagKitchen": "厨房",
+      "tagBedroom": "卧室",
+      "imageAlt": "房源照片",
+      "title": "图库",
+      "photoCount": "（{count, plural, other {# 张照片}}）",
+      "sectionLabel": "{name} 的照片集"
+    },
+    "features": {
+      "hasBasement": "地下室",
+      "hasSecurity": "安保",
+      "hasBalcony": "阳台",
+      "hasTerrace": "露台",
+      "hasElevator": "电梯",
+      "hasAirConditioning": "空调",
+      "hasPool": "游泳池",
+      "hasEquippedKitchen": "整体厨房",
+      "hasEasyAccess": "无障碍通道",
+      "hasOceanView": "海景",
+      "hasGarden": "花园"
+    },
+    "brochure": {
+      "tagline": "非凡房产",
+      "reference": "编号 {ref}",
+      "descriptionTitle": "房源描述",
+      "photosTitle": "实景照片",
+      "groundFloorShort": "底层",
+      "documentSubject": "房源介绍手册"
+    }
+  },
+  "search": {
+    "tabAll": "全部",
+    "tabBuy": "购买",
+    "tabRent": "租赁",
+    "propertyType": "房产类型",
+    "propertyTypePlaceholder": "不限",
+    "city": "城市",
+    "cityPlaceholder": "全部城市",
+    "neighborhood": "街区",
+    "neighborhoodPlaceholder": "全部街区",
+    "bedrooms": "卧室",
+    "bathrooms": "浴室",
+    "anyFemalePlural": "不限",
+    "equipped": "整体厨房",
+    "any": "不限",
+    "yes": "是",
+    "no": "否",
+    "price": "价格",
+    "moreFilters": "更多筛选",
+    "lessFilters": "收起筛选",
+    "submit": "查找房源"
+  },
+  "propertyTypes": {
+    "villa": "别墅",
+    "appartment": "公寓",
+    "house": "独栋住宅与复式",
+    "land": "土地",
+    "commercial": "商铺",
+    "business": "办公空间",
+    "other": "其他"
+  },
+  "transactionTypes": {
+    "sale": "出售",
+    "rent": "出租",
+    "shortlet": "度假短租"
+  },
+  "testimonials": {
+    "eyebrow": "客户心声",
+    "title": "深受挑剔买家信赖",
+    "body": "听听我们的客户如何通过 Majestic Keys 找到理想房产。",
+    "unavailable": "暂时无法加载客户评价。",
+    "previous": "上一条评价",
+    "next": "下一条评价"
+  },
+  "errors": {
+    "title": "出错了",
+    "body": "页面加载失败。请稍后重试 —— 如问题持续，请联系我们的团队。",
+    "reference": "参考编号：{digest}",
+    "notFoundEyebrow": "错误 404",
+    "notFoundTitle": "页面不存在",
+    "notFoundBody": "您查找的房源可能已售出、已出租或已下架。",
+    "notFoundMetaTitle": "页面未找到",
+    "propertyNotFound": "房源未找到"
+  },
+  "seo": {
+    "title": "Majestic Keys | 盖尼特拉高端房地产经纪公司",
+    "description": "Majestic Keys 是摩洛哥盖尼特拉的高端房地产经纪公司，专注于非凡房产的买卖与租赁。低调、高效、量身定制的服务。",
+    "keywords": [
+      "盖尼特拉房地产",
+      "摩洛哥豪华房产",
+      "摩洛哥买房",
+      "盖尼特拉别墅",
+      "盖尼特拉租房",
+      "摩洛哥房产投资",
+      "Majestic Keys"
+    ]
+  }
+}

@@ -25,7 +25,11 @@ export async function GET(
     const { slug } = await params;
 
     const requested = new URL(request.url).searchParams.get("locale");
-    const locale = (locales.includes(requested as Locale) ? requested : defaultLocale) as Locale;
+    // The brochure fonts (vendored Cormorant TTFs) have no CJK glyphs, so a
+    // Chinese PDF would print empty boxes. Chinese visitors get the default
+    // language until a Simplified Chinese TTF is registered in brochureTheme.
+    const supported = locales.includes(requested as Locale) && requested !== "zh";
+    const locale = (supported ? requested : defaultLocale) as Locale;
 
     const property = await getPropertyBySlug(slug, locale);
     if (!property) {
