@@ -5,11 +5,9 @@ import { getTranslations } from "next-intl/server";
 
 // TODO: real per-city photos and live listing counts once the backend is wired
 const CITIES = [
-    { title: "Kenitra", img: "/images/cities/kenitra.png", totalListings: 15, href: "/properties?city=kenitra" },
-    { title: "Casablanca", img: "/images/cities/pexels-anouar-12433311.jpg", totalListings: 12, href: "/properties?city=casablanca" },
-    { title: "Rabat", img: "/images/cities/pexels-ivan-drazic-20457695-6555997.jpg", totalListings: 9, href: "/properties?city=rabat" },
-    { title: "Tanger", img: "/images/cities/pexels-khalil-1413643.jpg", totalListings: 7, href: "/properties?city=tanger" },
-    { title: "Marrakech", img: "/images/cities/pexels-anouar-12433311.jpg", totalListings: 6, href: "/properties?city=marrakech" },
+    { title: "Kénitra", img: "/images/cities/kenitra.png", totalListings: 15, href: "/properties?city=kenitra" },
+    { title: "Mehdia", img: "/images/cities/mehdia.jpg", totalListings: 9, href: "/properties?city=mehdia" },
+    { title: "Plage des Nations", img: "/images/cities/plage-nations.jpg", totalListings: 7, href: "/properties?city=plage-des-nations" },
 ];
 
 export default async function BrowseByCity() {
@@ -44,9 +42,9 @@ export default async function BrowseByCity() {
             </Reveal>
 
             <SimpleGrid
-                columns={{ base: 2, sm: 3, lg: 5 }}
+                columns={{ base: 2, sm: 3 }}
                 gap={{ base: 3, md: 4 }}
-                maxW="1400px"
+                maxW="1000px"
                 mx="auto"
             >
                 {CITIES.map((city, index) => (

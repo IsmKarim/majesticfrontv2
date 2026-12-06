@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
 import { locales, defaultLocale } from "@/i18n/locales";
+import { LANDING_PAGES } from "@/features/landing/landing.config";
 import { getPropertySlugs } from "@/services/properties.service";
 
 // Routes that actually exist and render real content — keep in sync with src/app/[locale]
@@ -11,6 +12,7 @@ const ROUTES: { path: string; priority: number; changeFrequency: MetadataRoute.S
   { path: "/services", priority: 0.7, changeFrequency: "monthly" },
   { path: "/properties", priority: 0.9, changeFrequency: "daily" },
   { path: "/contact", priority: 0.6, changeFrequency: "monthly" },
+  { path: "/rdv", priority: 0.5, changeFrequency: "monthly" },
 ];
 
 function localizedPath(locale: string, path: string) {
@@ -48,6 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...ROUTES.map(({ path, priority, changeFrequency }) =>
       entry(path, priority, changeFrequency, lastModified)
     ),
+    ...LANDING_PAGES.map(({ path }) => entry(path, 0.8, "daily", lastModified)),
     ...slugs.map((slug) => entry(`/properties/${slug}`, 0.8, "daily", lastModified)),
   ];
 }

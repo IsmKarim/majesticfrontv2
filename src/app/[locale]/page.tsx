@@ -20,8 +20,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   return (
     <Box>
       <Hero />
-      <AgencyWord />
       <FeaturedPropertySection />
+      <AgencyWord />
       <WhyChooseUs />
       <BrowseByCity />
       <ServicesSection />

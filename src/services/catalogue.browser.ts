@@ -7,6 +7,13 @@ import type {
     ClientFormSubmission,
     GuestIdScanResult,
 } from "@/types/catalogue.type";
+import type {
+    BookableAgent,
+    Booking,
+    BookingConfirmation,
+    BookingSlots,
+    CreateBookingInput,
+} from "@/types/booking.type";
 
 /**
  * The public catalogue calls that must leave from the visitor's browser, not
@@ -142,4 +149,89 @@ export function recordPageView(slug: string, options: { listingId?: string; lang
             lang: options.lang,
         }),
     }).catch(() => {});
+}
+
+// ── Booking ──────────────────────────────────────────────────────────────────
+// Rate limited per visitor IP like the rest (reads 60/min; booking, cancelling
+// and moving 5/min each). Every route is 404 when the agency's plan has no
+// calendar.
+
+/** The agents a visitor can book, each with their bookable types. */
+export async function listBookableAgents(): Promise<BookableAgent[]> {
+    const res = await request<{ items?: BookableAgent[] } | BookableAgent[]>("public/agents", { cache: "no-store" });
+    return Array.isArray(res) ? res : (res.items ?? []);
+}
+
+/** The free starts for one type, `from`/`to` as `YYYY-MM-DD` (31 days at most). */
+export function getBookingSlots(agentSlug: string, typeSlug: string, from: string, to: string): Promise<BookingSlots> {
+    const search = new URLSearchParams({ from, to });
+    return request(
+        `public/agents/${encodeURIComponent(agentSlug)}/types/${encodeURIComponent(typeSlug)}/slots?${search}`,
+        { cache: "no-store" },
+    );
+}
+
+/** 409 with `details.reason: "SLOT_TAKEN"` when someone else got there first. */
+export function createBooking(input: CreateBookingInput): Promise<BookingConfirmation> {
+    return request("public/bookings", { method: "POST", body: JSON.stringify(input) });
+}
+
+/** 404: no such booking. */
+export function getBooking(token: string): Promise<Booking> {
+    return request(`public/bookings/${encodeURIComponent(token)}`, { cache: "no-store" });
+}
+
+/** 410 once the meeting can no longer change. */
+export async function cancelBooking(token: string, reason?: string): Promise<void> {
+    await request(`public/bookings/${encodeURIComponent(token)}/cancel`, {
+        method: "POST",
+        body: JSON.stringify(reason ? { reason } : {}),
+    });
+}
+
+/** 409 when the new start is not an offered one; 410 once it can no longer change. */
+export async function rescheduleBooking(token: string, startsAt: string): Promise<void> {
+    await request(`public/bookings/${encodeURIComponent(token)}/reschedule`, {
+        method: "POST",
+        body: JSON.stringify({ startsAt }),
+    });
+}
+
+/** The `.ics` for a booking. Needs no key, so it works as a plain link. */
+export function bookingCalendarUrl(token: string): string {
+    return url(`public/bookings/${encodeURIComponent(token)}/calendar.ics`);
+}
+
+// ── Site-view beacon ─────────────────────────────────────────────────────────
+
+/** The pages the agency's website analytics tell apart. Never a property's. */
+export type SitePage = "HOME" | "SEARCH" | "COLLECTION" | "TEAM" | "CONTACT" | "TESTIMONIALS" | "ABOUT" | "LEGAL" | "OTHER";
+
+/** Where the visitor came from: the outside world first, then the page before. */
+let previousPage: string | undefined;
+
+/**
+ * Counts one page shown, for the agency's website analytics — every page but a
+ * property's, which sends `recordPageView` instead (the API adds the two up).
+ * Call it on load and after each client-side navigation. Failures are
+ * swallowed; the API itself ignores a repeat within 30 minutes.
+ */
+export function recordSiteView(page: SitePage, lang?: CatalogueLanguage): void {
+    if (!siteConfig.api.agencyKey) return;
+
+    const referrer = previousPage ?? (document.referrer || undefined);
+    previousPage = location.href;
+    const utmSource = new URLSearchParams(location.search).get("utm_source") ?? undefined;
+
+    fetch(url("public/site/view"), {
+        method: "POST",
+        keepalive: true,
+        headers,
+        body: JSON.stringify({ page, path: location.pathname, referrer, utmSource, lang }),
+    }).catch(() => {});
+}
+
+/** A property page navigated to counts as the previous page for the next beacon. */
+export function noteSitePage(): void {
+    previousPage = location.href;
 }

@@ -13,6 +13,7 @@ import {
     parsePropertyQuery,
     parsePropertyView,
 } from "@/features/properties/property.query";
+import { searchHeadingValues } from "@/features/properties/searchHeading";
 import { defaultLocale, locales, type Locale } from "@/i18n/locales";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -34,9 +35,14 @@ export async function generateMetadata({
     const href = buildPropertyHref(query);
     const prefixed = (l: Locale) => (l === defaultLocale ? href : `/${l}${href}`);
 
+    // A filtered search is titled by what it shows ("Villas à vendre à Mehdia"),
+    // which is what people type into a search engine.
+    const heading = searchHeadingValues(query);
+    const base = heading ? t("heading", heading) : t("metaTitle");
+
     return {
-        title: query.page > 1 ? t("metaTitlePaged", { page: query.page }) : t("metaTitle"),
-        description: t("metaDescription"),
+        title: query.page > 1 ? t("metaTitlePaged", { title: base, page: query.page }) : base,
+        description: heading ? t("headingDescription", { heading: t("heading", heading) }) : t("metaDescription"),
         // Each filter combination points back at itself, so paginated and filtered
         // views stay distinct rather than collapsing onto one canonical URL.
         alternates: {
@@ -51,6 +57,24 @@ export async function generateMetadata({
  * body would block the whole route from prerendering — it has to be resolved
  * inside the Suspense boundary instead.
  */
+/** The page's main heading: what the search shows, or the general title. */
+function Heading({ title, placeholder = false }: { title: string; placeholder?: boolean }) {
+    return (
+        // The placeholder shown while the real heading streams in is not an h1,
+        // so the delivered HTML never carries two.
+        <Text as={placeholder ? "p" : "h1"} fontSize={{ base: "2xl", md: "3xl" }} fontWeight="600">
+            {title}
+        </Text>
+    );
+}
+
+/** Depends on the URL like the results do, so it streams in the same way. */
+async function SearchHeading({ searchParams, fallback }: { searchParams: Promise<SearchParams>; fallback: string }) {
+    const t = await getTranslations("properties.list");
+    const heading = searchHeadingValues(parsePropertyQuery(await searchParams));
+    return <Heading title={heading ? t("heading", heading) : fallback} />;
+}
+
 async function Results({ searchParams }: { searchParams: Promise<SearchParams> }) {
     const resolved = await searchParams;
     return <PropertyResults query={parsePropertyQuery(resolved)} view={parsePropertyView(resolved)} />;
@@ -69,10 +93,12 @@ export default async function Page({
 
     return (
         <>
-            <Box pt={"120px"} bg="brand.700"></Box>
+            <Box pt={{ base: "152px", md: "168px" }} bg="brand.700"></Box>
 
             <Box color="secondary.400" px="6" bg="brand.700">
-                <Text as="h2">{t("title")}</Text>
+                <Suspense fallback={<Heading title={t("title")} placeholder />}>
+                    <SearchHeading searchParams={searchParams} fallback={t("title")} />
+                </Suspense>
                 <Text py="6">{t("subtitle")}</Text>
             </Box>
 

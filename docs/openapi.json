@@ -102,6 +102,7 @@
                 "CALENDAR_CONFLICT",
                 "RENT_DUE_SOON",
                 "RENT_OVERDUE",
+                "INVOICE_OVERDUE",
                 "STAY_REQUESTED",
                 "PROPERTY_SUBMITTED",
                 "RENTAL_APPLICATION_RECEIVED",
@@ -5877,8 +5878,8 @@
               "type": "string",
               "enum": [
                 "ACTIVE",
-                "WITHDRAWN",
                 "DRAFT",
+                "WITHDRAWN",
                 "UNDER_OFFER",
                 "SOLD",
                 "RENTED"
@@ -11939,7 +11940,10 @@
                 "RENT_CALL",
                 "RENT_RECEIPT",
                 "OWNER_STATEMENT",
-                "COMMISSION_INVOICE"
+                "COMMISSION_INVOICE",
+                "INVOICE",
+                "CREDIT_NOTE",
+                "PAYMENT_REMINDER"
               ]
             }
           },
@@ -12019,6 +12023,15 @@
             "required": false,
             "in": "query",
             "description": "Invoices of this commission line.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invoiceId",
+            "required": false,
+            "in": "query",
+            "description": "The prints of this invoice or credit note.",
             "schema": {
               "type": "string"
             }
@@ -13036,7 +13049,10 @@
                 "RENT_CALL",
                 "RENT_RECEIPT",
                 "OWNER_STATEMENT",
-                "COMMISSION_INVOICE"
+                "COMMISSION_INVOICE",
+                "INVOICE",
+                "CREDIT_NOTE",
+                "PAYMENT_REMINDER"
               ],
               "type": "string"
             }
@@ -13154,7 +13170,10 @@
                 "RENT_CALL",
                 "RENT_RECEIPT",
                 "OWNER_STATEMENT",
-                "COMMISSION_INVOICE"
+                "COMMISSION_INVOICE",
+                "INVOICE",
+                "CREDIT_NOTE",
+                "PAYMENT_REMINDER"
               ],
               "type": "string"
             }
@@ -13282,7 +13301,10 @@
                 "RENT_CALL",
                 "RENT_RECEIPT",
                 "OWNER_STATEMENT",
-                "COMMISSION_INVOICE"
+                "COMMISSION_INVOICE",
+                "INVOICE",
+                "CREDIT_NOTE",
+                "PAYMENT_REMINDER"
               ],
               "type": "string"
             }
@@ -13402,7 +13424,10 @@
                 "RENT_CALL",
                 "RENT_RECEIPT",
                 "OWNER_STATEMENT",
-                "COMMISSION_INVOICE"
+                "COMMISSION_INVOICE",
+                "INVOICE",
+                "CREDIT_NOTE",
+                "PAYMENT_REMINDER"
               ],
               "type": "string"
             }
@@ -26106,6 +26131,1256 @@
         ]
       }
     },
+    "/receivables": {
+      "get": {
+        "operationId": "ReceivableController_aging",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "description": "One client's rows only.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#receivables for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "Receivables"
+        ]
+      }
+    },
+    "/receivables/clients/{clientId}": {
+      "get": {
+        "operationId": "ReceivableController_account",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#receivables for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "Receivables"
+        ]
+      }
+    },
+    "/invoices/{id}/reminder-letter": {
+      "post": {
+        "operationId": "InvoiceReminderController_letter",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReminderLetterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#invoices for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "A PAYMENT_REMINDER document (FA-…-R1, R2…), made in the background. 422 unless the invoice is still owed and overdue.",
+        "tags": [
+          "Invoices"
+        ]
+      }
+    },
+    "/invoices": {
+      "get": {
+        "operationId": "InvoiceController_list",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based.",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "An integer 1..100, or the literal \"all\". Defaults to 25. Whether \"all\" is honoured is decided per surface: the public catalogue refuses it with 422, because an unbounded catalogue is a free scrape.",
+            "schema": {
+              "pattern": "^([1-9][0-9]?|100|all)$",
+              "example": "25",
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "INVOICE",
+                "CREDIT_NOTE"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "ISSUED",
+                "PARTIAL",
+                "PAID",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "description": "OPEN: issued and still owed. OVERDUE: open and past its due date.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OVERDUE",
+                "OPEN"
+              ]
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "COMMISSION",
+                "MANAGEMENT_FEE",
+                "MANUAL"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "A named ordering token, not a field name — it may expand to any number of keys. An unknown token returns 422 listing the valid ones.",
+            "schema": {
+              "default": "issued",
+              "type": "string",
+              "enum": [
+                "newest",
+                "oldest",
+                "issued",
+                "due"
+              ]
+            }
+          },
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "commissionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Issued on or after (YYYY-MM-DD).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Issued before.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "A number, or part of one: \"FA-2026-00\".",
+            "schema": {
+              "maxLength": 40,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#invoices for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "Invoices"
+        ]
+      },
+      "post": {
+        "operationId": "InvoiceController_create",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#invoices for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "A draft: no number yet, nothing in the books until issued.",
+        "tags": [
+          "Invoices"
+        ]
+      }
+    },
+    "/invoices/{id}": {
+      "get": {
+        "operationId": "InvoiceController_getOne",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#invoices for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "Invoices"
+        ]
+      },
+      "patch": {
+        "operationId": "InvoiceController_update",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#invoices for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "A draft only. `lines`, when given, replaces them all.",
+        "tags": [
+          "Invoices"
+        ]
+      },
+      "delete": {
+        "operationId": "InvoiceController_remove",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#invoices for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "A draft only: an issued invoice is never deleted.",
+        "tags": [
+          "Invoices"
+        ]
+      }
+    },
+    "/invoices/{id}/issue": {
+      "post": {
+        "operationId": "InvoiceController_issue",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#invoices for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "DRAFT → ISSUED: the next FA number, today's date, and its PDF (made in the background).",
+        "tags": [
+          "Invoices"
+        ]
+      }
+    },
+    "/invoices/{id}/credit": {
+      "post": {
+        "operationId": "InvoiceController_credit",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditInvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#invoices for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "A credit note (AV) against an issued invoice — the only way to take one\nback. Without `lines`, in full. Returns the credit note.",
+        "tags": [
+          "Invoices"
+        ]
+      }
+    },
     "/agency/logo": {
       "post": {
         "operationId": "AgencyLogoController_upload",
@@ -29292,6 +30567,35 @@
             }
           },
           {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "One category or several, comma-separated (`DUPLEX,APARTMENT`) or repeated. A listing matches when its property is any of them.",
+            "schema": {
+              "minItems": 1,
+              "example": [
+                "DUPLEX",
+                "APARTMENT"
+              ],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "APARTMENT",
+                  "VILLA",
+                  "DUPLEX",
+                  "MAISON",
+                  "RIAD",
+                  "STUDIO",
+                  "BUREAU",
+                  "LOCAL_COMMERCIAL",
+                  "TERRAIN",
+                  "FERME"
+                ]
+              }
+            }
+          },
+          {
             "name": "minPrice",
             "required": false,
             "in": "query",
@@ -29378,26 +30682,6 @@
                 "RENT",
                 "SALE",
                 "DAILY_RENT"
-              ]
-            }
-          },
-          {
-            "name": "category",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "APARTMENT",
-                "VILLA",
-                "DUPLEX",
-                "MAISON",
-                "RIAD",
-                "STUDIO",
-                "BUREAU",
-                "LOCAL_COMMERCIAL",
-                "TERRAIN",
-                "FERME"
               ]
             }
           },
@@ -29505,6 +30789,35 @@
         "operationId": "PublicController_map",
         "parameters": [
           {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "One category or several, comma-separated (`DUPLEX,APARTMENT`) or repeated. A listing matches when its property is any of them.",
+            "schema": {
+              "minItems": 1,
+              "example": [
+                "DUPLEX",
+                "APARTMENT"
+              ],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "APARTMENT",
+                  "VILLA",
+                  "DUPLEX",
+                  "MAISON",
+                  "RIAD",
+                  "STUDIO",
+                  "BUREAU",
+                  "LOCAL_COMMERCIAL",
+                  "TERRAIN",
+                  "FERME"
+                ]
+              }
+            }
+          },
+          {
             "name": "minPrice",
             "required": false,
             "in": "query",
@@ -29576,26 +30889,6 @@
                 "RENT",
                 "SALE",
                 "DAILY_RENT"
-              ]
-            }
-          },
-          {
-            "name": "category",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "APARTMENT",
-                "VILLA",
-                "DUPLEX",
-                "MAISON",
-                "RIAD",
-                "STUDIO",
-                "BUREAU",
-                "LOCAL_COMMERCIAL",
-                "TERRAIN",
-                "FERME"
               ]
             }
           },
@@ -40340,7 +41633,7 @@
             "session": []
           }
         ],
-        "summary": "Issues the facture d'honoraires (FA-2026-0001) and marks the line\ninvoiced. 409 while it has a live invoice: void that one first. The PDF\nis made in the background, like every document.",
+        "summary": "Issues the facture d'honoraires (FA-2026-0001) and marks the line\ninvoiced. 409 while it has a live invoice: credit that one first. The PDF\nis made in the background, like every document.",
         "tags": [
           "Commissions"
         ]
@@ -40452,6 +41745,660 @@
         "summary": "A payment recorded by mistake.",
         "tags": [
           "Commissions"
+        ]
+      }
+    },
+    "/payments": {
+      "get": {
+        "operationId": "PaymentController_list",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based.",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "An integer 1..100, or the literal \"all\". Defaults to 25. Whether \"all\" is honoured is decided per surface: the public catalogue refuses it with 422, because an unbounded catalogue is a free scrape.",
+            "schema": {
+              "pattern": "^([1-9][0-9]?|100|all)$",
+              "example": "25",
+              "type": "string"
+            }
+          },
+          {
+            "name": "method",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TRANSFER",
+                "CHEQUE",
+                "CASH",
+                "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "voided",
+            "required": false,
+            "in": "query",
+            "description": "true: voided only; false: live only. Absent: both.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "A named ordering token, not a field name — it may expand to any number of keys. An unknown token returns 422 listing the valid ones.",
+            "schema": {
+              "default": "received",
+              "type": "string",
+              "enum": [
+                "received",
+                "newest",
+                "oldest"
+              ]
+            }
+          },
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invoiceId",
+            "required": false,
+            "in": "query",
+            "description": "Payments allocated (in part) to this invoice.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Received on or after (YYYY-MM-DD).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Received before.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#payments for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "Payments"
+        ]
+      },
+      "post": {
+        "operationId": "PaymentController_record",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#payments for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Oldest invoices first unless `allocations` or `onAccount`; the rest on account.",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/{id}": {
+      "get": {
+        "operationId": "PaymentController_getOne",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#payments for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/{id}/allocations": {
+      "post": {
+        "operationId": "PaymentController_allocate",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllocatePaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#payments for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Spreads what the payment still holds on account.",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/{id}/void": {
+      "post": {
+        "operationId": "PaymentController_void",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#payments for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Every invoice it paid owes that money again; a commission paid with it is unpaid again.",
+        "tags": [
+          "Payments"
         ]
       }
     },
@@ -42634,6 +44581,682 @@
         ],
         "tags": [
           "Expenses"
+        ]
+      }
+    },
+    "/finance/vat": {
+      "get": {
+        "operationId": "VatController_report",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "description": "The period declared: a month (`2026-12`) or a quarter (`2026-Q4`).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "basis",
+            "required": false,
+            "in": "query",
+            "description": "`CASH` (régime d'encaissement): when paid. `ACCRUAL` (régime des débits): when billed. Absent: the agency's `vatBasis` (`GET /finance/settings`).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CASH",
+                "ACCRUAL"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#finance-reports for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The VAT collected over the period, per rate and currency, with every line behind it.",
+        "tags": [
+          "Finance reports"
+        ]
+      }
+    },
+    "/finance/vat/export.csv": {
+      "get": {
+        "operationId": "VatController_csv",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "description": "The period declared: a month (`2026-12`) or a quarter (`2026-Q4`).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "basis",
+            "required": false,
+            "in": "query",
+            "description": "`CASH` (régime d'encaissement): when paid. `ACCRUAL` (régime des débits): when billed. Absent: the agency's `vatBasis` (`GET /finance/settings`).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CASH",
+                "ACCRUAL"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#finance-reports for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The same, one row per line and rate, for the accountant.",
+        "tags": [
+          "Finance reports"
+        ]
+      }
+    },
+    "/finance/settings": {
+      "get": {
+        "operationId": "LedgerController_settings",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#finance-reports for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The VAT basis, the accounts and journal codes in effect, and their defaults.",
+        "tags": [
+          "Finance reports"
+        ]
+      },
+      "patch": {
+        "operationId": "LedgerController_updateSettings",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFinanceSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#finance-reports for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Sets the VAT basis, accounts or journal codes; `null` puts a default back.",
+        "tags": [
+          "Finance reports"
+        ]
+      }
+    },
+    "/finance/journal": {
+      "get": {
+        "operationId": "LedgerController_journal",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "description": "A month (`2026-12`), a quarter (`2026-Q4`) or a year (`2026`).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#finance-reports for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The period's journal entries, their totals and the balance per account.",
+        "tags": [
+          "Finance reports"
+        ]
+      }
+    },
+    "/finance/journal/export.csv": {
+      "get": {
+        "operationId": "LedgerController_csv",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "description": "A month (`2026-12`), a quarter (`2026-Q4`) or a year (`2026`).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#finance-reports for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The same, one row per line, for the accounting software.",
+        "tags": [
+          "Finance reports"
         ]
       }
     },
@@ -47729,6 +50352,124 @@
         ]
       }
     },
+    "/website/analytics": {
+      "get": {
+        "operationId": "WebsiteAnalyticsController_get",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM-DD; absent, 29 days before `to`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM-DD; absent, today.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#website-analytics for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "Website"
+        ]
+      }
+    },
     "/public/site": {
       "get": {
         "operationId": "PublicWebsiteController_getSite",
@@ -47810,6 +50551,86 @@
           }
         ],
         "summary": "The layout and the homepage in one call: agency, settings, slides, collections, testimonials, team.",
+        "tags": [
+          "Public website"
+        ]
+      }
+    },
+    "/public/site/view": {
+      "post": {
+        "operationId": "PublicWebsiteController_siteView",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSiteViewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Always, whether the view was recorded or not — see docs/API.md#site-view-beacon."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "agencyKey": []
+          }
+        ],
+        "summary": "Page-view beacon for every page but a property's, which has its own\n(POST /public/properties/:slug/view): sent by the visitor's browser on\neach page, since SSR serves cached pages and this API never sees the visit.\n\nAlways 204 and an empty body: a bot or a repeat within 30 minutes records\nnothing and says nothing.",
         "tags": [
           "Public website"
         ]
@@ -49518,6 +52339,992 @@
         ],
         "tags": [
           "Admin"
+        ]
+      }
+    },
+    "/admin/platform-invoices": {
+      "get": {
+        "operationId": "PlatformInvoiceAdminController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based.",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "An integer 1..100, or the literal \"all\". Defaults to 25. Whether \"all\" is honoured is decided per surface: the public catalogue refuses it with 422, because an unbounded catalogue is a free scrape.",
+            "schema": {
+              "pattern": "^([1-9][0-9]?|100|all)$",
+              "example": "25",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "INVOICE",
+                "CREDIT_NOTE"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Issued on or after, YYYY-MM-DD.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Issued on or before, YYYY-MM-DD.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#platform-invoices for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminKey": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/admin/platform-invoices/{id}": {
+      "get": {
+        "operationId": "PlatformInvoiceAdminController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#platform-invoices for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminKey": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/admin/platform-invoices/{id}/html": {
+      "get": {
+        "operationId": "PlatformInvoiceAdminController_html",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#platform-invoices for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminKey": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/admin/platform-invoices/{id}/pdf": {
+      "get": {
+        "operationId": "PlatformInvoiceAdminController_pdf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#platform-invoices for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminKey": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/admin/subscription-events/{eventId}/invoice": {
+      "post": {
+        "operationId": "PlatformInvoiceAdminController_invoiceEvent",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#platform-invoices for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminKey": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Invoices an event that recorded money but no invoice (the identity was not set yet, or before F6).",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/admin/platform-invoices/{id}/credit": {
+      "post": {
+        "operationId": "PlatformInvoiceAdminController_credit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditPlatformInvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#platform-invoices for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminKey": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Cancels an invoice in full with a credit note (PA-…).",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/subscription/invoices": {
+      "get": {
+        "operationId": "PlatformInvoiceController_list",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based.",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "An integer 1..100, or the literal \"all\". Defaults to 25. Whether \"all\" is honoured is decided per surface: the public catalogue refuses it with 422, because an unbounded catalogue is a free scrape.",
+            "schema": {
+              "pattern": "^([1-9][0-9]?|100|all)$",
+              "example": "25",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "INVOICE",
+                "CREDIT_NOTE"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Issued on or after, YYYY-MM-DD.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Issued on or before, YYYY-MM-DD.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#subscriptions for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "Agency"
+        ]
+      }
+    },
+    "/subscription/invoices/{id}/html": {
+      "get": {
+        "operationId": "PlatformInvoiceController_html",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#subscriptions for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "Agency"
+        ]
+      }
+    },
+    "/subscription/invoices/{id}/pdf": {
+      "get": {
+        "operationId": "PlatformInvoiceController_pdf",
+        "parameters": [
+          {
+            "name": "X-Active-Agency",
+            "in": "header",
+            "description": "The agency id to act in. Only needed when you belong to more than one — otherwise the API falls back to your last active membership, then to your only one. A claim: an agency you are not a member of returns 403. Discover valid values from `GET /me/memberships`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cmtni9kg50004solfcikmru6c"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succeeded. Response body is not yet specified in this document (stage 2) — see docs/API.md#subscriptions for its shape and semantics."
+          },
+          "401": {
+            "description": "No session, or it expired. `code` is `HTTP_ERROR` — this comes from the guard, not the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed: no active agency scope, a forged `X-Active-Agency`, or a role missing the required permission. `details` names the permission when that is the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing — **or outside your agency**. Cross-agency resources answer 404 and never 403, so the API cannot be used to discover that another agency's records exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A uniqueness or state conflict — a duplicate live listing, or an agency losing its last active OWNER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed. **422, not 400**: the request was well formed and its contents were wrong. Unknown body fields are rejected too, so sending a server-assigned field (`agencyId`, `propertyRef`, `slug`) lands here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Throttled. Back-office routes allow 120/min on each route per signed-in member; public catalogue reads allow PUBLIC_READ_RATE_LIMIT per address (default 1200/min); the public lead endpoint is far tighter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A bug. The envelope never leaks internals — `message` is always the same string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "Agency"
         ]
       }
     },
@@ -54526,6 +58333,164 @@
           }
         }
       },
+      "ReminderLetterDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "description": "The language it prints in. Absent: French.",
+            "enum": [
+              "FR",
+              "AR",
+              "EN",
+              "ES",
+              "ZH"
+            ]
+          }
+        }
+      },
+      "InvoiceLineDto": {
+        "type": "object",
+        "properties": {
+          "quantity": {
+            "type": "string",
+            "format": "decimal",
+            "description": "Absent: 1. Numeric string — a JSON number would lose precision.",
+            "example": "1"
+          },
+          "unitPriceHT": {
+            "type": "string",
+            "format": "decimal",
+            "description": "HT. Numeric string — a JSON number would lose precision.",
+            "example": "500.00"
+          },
+          "vatRate": {
+            "type": "string",
+            "format": "decimal",
+            "description": "In %, 0–100. Absent: the agency's VAT on fees (Morocco: 20). Numeric string — a JSON number would lose precision.",
+            "example": "20.00"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "CreateInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "description": "Who is billed."
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLineDto"
+            }
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "YYYY-MM-DD. Absent: payable on receipt."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217. Absent: the agency's currency.",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Printed under the lines.",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "clientId",
+          "lines"
+        ]
+      },
+      "UpdateInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLineDto"
+            }
+          },
+          "dueDate": {
+            "type": "string",
+            "nullable": true,
+            "description": "YYYY-MM-DD, or null: payable on receipt."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          }
+        }
+      },
+      "IssueDraftDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "description": "The language it prints in. Absent: French.",
+            "enum": [
+              "FR",
+              "AR",
+              "EN",
+              "ES",
+              "ZH"
+            ]
+          }
+        }
+      },
+      "CreditInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Printed on the avoir: why the invoice is taken back.",
+            "maxLength": 500
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLineDto"
+            }
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "FR",
+              "AR",
+              "EN",
+              "ES",
+              "ZH"
+            ]
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "AgencyTariffLineDto": {
         "type": "object",
         "properties": {
@@ -55109,6 +59074,17 @@
               "minimum": 1
             }
           },
+          "invoiceReminderDays": {
+            "description": "INVOICE_OVERDUE (finance): the reminder levels of an unpaid invoice, in\ndays past its due date, e.g. [7, 15, 30]. Stored ascending. `[]`: none.",
+            "uniqueItems": true,
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "number",
+              "maximum": 365,
+              "minimum": 1
+            }
+          },
           "leaseNoticeDeadlineDays": {
             "type": "number",
             "description": "LEASE_NOTICE_DEADLINE, this many days before the last day to give notice.",
@@ -55312,9 +59288,9 @@
             "description": "How they prefer to pay or be paid in gestion locative: TRANSFER (virement), CHEQUE, CASH, OTHER.",
             "enum": [
               "OTHER",
+              "CASH",
               "TRANSFER",
-              "CHEQUE",
-              "CASH"
+              "CHEQUE"
             ]
           },
           "confirmNotDuplicate": {
@@ -55480,9 +59456,9 @@
             "description": "How they prefer to pay or be paid in gestion locative: TRANSFER (virement), CHEQUE, CASH, OTHER.",
             "enum": [
               "OTHER",
+              "CASH",
               "TRANSFER",
-              "CHEQUE",
-              "CASH"
+              "CHEQUE"
             ],
             "type": "string"
           },
@@ -57289,6 +61265,109 @@
           }
         }
       },
+      "PaymentAllocationDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "format": "decimal",
+            "description": "TTC, at most what the invoice still owes. Numeric string — a JSON number would lose precision.",
+            "example": "1200.00"
+          },
+          "invoiceId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "invoiceId"
+        ]
+      },
+      "RecordPaymentDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "format": "decimal",
+            "description": "What came in, more than 0. Numeric string — a JSON number would lose precision.",
+            "example": "1200.00"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string",
+            "description": "YYYY-MM-DD, not in the future. Absent: today, in the agency's calendar."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "OTHER",
+              "CASH",
+              "TRANSFER",
+              "CHEQUE"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217. Absent: the agency's currency.",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "reference": {
+            "type": "string",
+            "description": "The cheque number, the transfer's reference.",
+            "maxLength": 100
+          },
+          "bank": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "allocations": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentAllocationDto"
+            }
+          },
+          "onAccount": {
+            "type": "boolean",
+            "description": "Keep it all on account: no allocation now. Not with `allocations`."
+          }
+        },
+        "required": [
+          "clientId",
+          "method"
+        ]
+      },
+      "AllocatePaymentDto": {
+        "type": "object",
+        "properties": {
+          "allocations": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentAllocationDto"
+            }
+          }
+        }
+      },
+      "VoidPaymentDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "CreateExpenseDto": {
         "type": "object",
         "properties": {
@@ -57448,6 +61527,90 @@
           "at": {
             "type": "string",
             "description": "YYYY-MM-DD. Absent: today, in the agency's calendar."
+          }
+        }
+      },
+      "LedgerAccountsDto": {
+        "type": "object",
+        "properties": {
+          "clients": {
+            "type": "string",
+            "nullable": true,
+            "description": "Clients (default 3421)."
+          },
+          "revenue": {
+            "type": "string",
+            "nullable": true,
+            "description": "The agency's fees (default 7124, ventes de services produits au Maroc)."
+          },
+          "vatCollected": {
+            "type": "string",
+            "nullable": true,
+            "description": "The VAT due (default 4455, État — TVA facturée)."
+          },
+          "vatPending": {
+            "type": "string",
+            "nullable": true,
+            "description": "On a cash basis, the VAT billed not yet cashed (default 4458)."
+          },
+          "bank": {
+            "type": "string",
+            "nullable": true,
+            "description": "Transfers and other means (default 5141, banques)."
+          },
+          "cheques": {
+            "type": "string",
+            "nullable": true,
+            "description": "Cheques (default 5111, chèques et valeurs à encaisser)."
+          },
+          "cash": {
+            "type": "string",
+            "nullable": true,
+            "description": "Cash (default 5161, caisse)."
+          }
+        }
+      },
+      "LedgerJournalsDto": {
+        "type": "object",
+        "properties": {
+          "sales": {
+            "type": "string",
+            "nullable": true,
+            "description": "Invoices and credit notes (default VT)."
+          },
+          "bank": {
+            "type": "string",
+            "nullable": true,
+            "description": "Transfers, cheques, other (default BQ)."
+          },
+          "cash": {
+            "type": "string",
+            "nullable": true,
+            "description": "Cash (default CA)."
+          },
+          "misc": {
+            "type": "string",
+            "nullable": true,
+            "description": "VAT made due on payment, on a cash basis (default OD)."
+          }
+        }
+      },
+      "UpdateFinanceSettingsDto": {
+        "type": "object",
+        "properties": {
+          "vatBasis": {
+            "type": "string",
+            "description": "`CASH` (régime d'encaissement) or `ACCRUAL` (régime des débits).",
+            "enum": [
+              "CASH",
+              "ACCRUAL"
+            ]
+          },
+          "accounts": {
+            "$ref": "#/components/schemas/LedgerAccountsDto"
+          },
+          "journals": {
+            "$ref": "#/components/schemas/LedgerJournalsDto"
           }
         }
       },
@@ -58673,6 +62836,60 @@
           }
         }
       },
+      "RecordSiteViewDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "string",
+            "description": "Which page this is. A property's page sends its own beacon instead.",
+            "enum": [
+              "OTHER",
+              "LEGAL",
+              "HOME",
+              "SEARCH",
+              "COLLECTION",
+              "TEAM",
+              "CONTACT",
+              "TESTIMONIALS",
+              "ABOUT"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "`location.pathname`. A query or a fragment sent with it is dropped.",
+            "maxLength": 2000
+          },
+          "collectionSlug": {
+            "type": "string",
+            "description": "On a collection's page, the collection's slug.",
+            "maxLength": 200
+          },
+          "referrer": {
+            "type": "string",
+            "description": "Where the visitor came from: `document.referrer` on the first page, the previous page after that. Only its host is kept.",
+            "maxLength": 2000
+          },
+          "utmSource": {
+            "type": "string",
+            "description": "The page's `utm_source`, for links the agency tags itself.",
+            "maxLength": 100
+          },
+          "lang": {
+            "type": "string",
+            "description": "The language the page was shown in.",
+            "enum": [
+              "FR",
+              "AR",
+              "EN",
+              "ES",
+              "ZH"
+            ]
+          }
+        },
+        "required": [
+          "page"
+        ]
+      },
       "CreatePublicTestimonialDto": {
         "type": "object",
         "properties": {
@@ -58808,7 +63025,8 @@
                 "LEASES",
                 "RENTAL_MANAGEMENT",
                 "VIDEOS",
-                "AI"
+                "AI",
+                "FINANCE"
               ]
             }
           },
@@ -58881,7 +63099,8 @@
                 "LEASES",
                 "RENTAL_MANAGEMENT",
                 "VIDEOS",
-                "AI"
+                "AI",
+                "FINANCE"
               ]
             }
           },
@@ -59031,6 +63250,19 @@
             "maxLength": 1000
           }
         }
+      },
+      "CreditPlatformInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why it is cancelled: printed on the credit note.",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
       },
       "SupportTicketContextDto": {
         "type": "object",

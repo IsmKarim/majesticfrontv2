@@ -13,9 +13,13 @@ import {
     Icon,
 } from "@chakra-ui/react";
 import { useTranslations } from "next-intl";
+import NextLink from "next/link";
 import Logo from "../ui/logo";
+import { buildWhatsAppHref } from "@/features/properties/whatsapp";
+import { cityName } from "@/config/propertyOptions";
+import { LANDING_PAGES } from "@/features/landing/landing.config";
 // Assuming you have react-icons installed. If not, use generic Chakra Icons or text.
-import { FaPhoneAlt, FaEnvelope, FaCalendarCheck, FaFacebook, FaInstagram, FaLinkedin } from "react-icons/fa";
+import { FaPhoneAlt, FaEnvelope, FaCalendarCheck, FaFacebook, FaInstagram, FaWhatsapp } from "react-icons/fa";
 import { MdLocationOn } from "react-icons/md";
 
 const { street, city, state, zip, country } = siteConfig.contact.address;
@@ -30,6 +34,7 @@ const SOCIAL_LINKS = [
 export function FooterView({ year }: { year: number }) {
     const t = useTranslations("footer");
     const tNav = useTranslations("nav");
+    const tLanding = useTranslations("landing");
     // defined colors for easy tweaking
     const bgBrand = "brand.900"; // slightly darker than 500 for footer
     const textMuted = "gray.400";
@@ -78,8 +83,12 @@ export function FooterView({ year }: { year: number }) {
                                 _hover={{ bg: "secondary.400", transform: "translateY(-6px)" }}
                                 transition="all 0.2s"
                             >
-                                <Link href={`mailto:${siteConfig.contact.email}`}>
-                                    <FaEnvelope />  {t("message")}
+                                <Link
+                                    href={buildWhatsAppHref(siteConfig.contact.whatsapp, t("whatsAppMessage"))}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    <FaWhatsapp />  {t("message")}
                                 </Link>
                             </Button>
                             <Button
@@ -95,12 +104,16 @@ export function FooterView({ year }: { year: number }) {
                                 </Link>
                             </Button>
                             <Button
+                                asChild
                                 size="lg"
                                 bg="white"
                                 color="brand.900"
                                 _hover={{ bg: "gray.100", transform: "translateY(-6px)" }}
                             >
-                                <FaCalendarCheck />{t("visit")}
+                                {/* The public "prise de rendez-vous". */}
+                                <NextLink href="/rdv">
+                                    <FaCalendarCheck />{t("visit")}
+                                </NextLink>
                             </Button>
                         </Flex>
                     </Flex>
@@ -196,6 +209,28 @@ export function FooterView({ year }: { year: number }) {
                     </Stack>
 
                 </SimpleGrid>
+
+                {/* The area pages: one link each, so visitors and crawlers reach them from every page. */}
+                <Flex
+                    as="nav"
+                    aria-label={t("areas")}
+                    wrap="wrap"
+                    align="baseline"
+                    gap={{ base: 3, md: 5 }}
+                    mt={10}
+                    pt={6}
+                    borderTop="1px solid"
+                    borderColor="whiteAlpha.200"
+                >
+                    <Text fontWeight="bold" fontSize="sm" color={accent}>
+                        {t("areas")}
+                    </Text>
+                    {LANDING_PAGES.map(({ path, intent, city }) => (
+                        <Link key={path} asChild fontSize="sm" color={textMuted} _hover={{ color: "white" }}>
+                            <NextLink href={path}>{tLanding("link", { intent, city: cityName(city) })}</NextLink>
+                        </Link>
+                    ))}
+                </Flex>
             </Container>
 
 

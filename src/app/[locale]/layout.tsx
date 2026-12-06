@@ -14,6 +14,8 @@ import './globals.css';
 import { Provider } from '@/components/ui/provider';
 import { Box } from '@chakra-ui/react';
 import { Footer, Navbar } from '@/components/layout';
+import JsonLd from '@/components/seo/jsonLd';
+import SiteViewBeacon from '@/components/layout/components/siteViewBeacon';
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -64,10 +66,10 @@ export async function generateMetadata({
       alternateLocale: locales.filter((l) => l !== locale).map((l) => ogLocales[l]),
       images: [
         {
-          url: '/images/properties/riad.jpg',
+          url: '/api/og',
           width: 1200,
           height: 630,
-          alt: `${siteConfig.name} — ${siteConfig.tagline}`,
+          alt: `${siteConfig.name} — ${content.title}`,
         },
       ],
     },
@@ -75,7 +77,7 @@ export async function generateMetadata({
       card: 'summary_large_image',
       title: content.title,
       description: content.description,
-      images: ['/images/properties/riad.jpg'],
+      images: ['/api/og'],
     },
     robots: {
       index: true,
@@ -103,10 +105,12 @@ function RealEstateAgentJsonLd() {
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'RealEstateAgent',
+    '@id': `${siteConfig.url}/#agency`,
     name: siteConfig.name,
     description: siteConfig.description,
     url: siteConfig.url,
-    image: `${siteConfig.url}/logo.png`,
+    logo: `${siteConfig.url}/logo.png`,
+    image: `${siteConfig.url}/api/og`,
     telephone: siteConfig.contact.phone,
     email: siteConfig.contact.email,
     priceRange: '$$$',
@@ -123,16 +127,18 @@ function RealEstateAgentJsonLd() {
       latitude: siteConfig.settings.defaultMapCenter.lat,
       longitude: siteConfig.settings.defaultMapCenter.lng,
     },
+    openingHoursSpecification: siteConfig.openingHours.map(({ days, opens, closes }) => ({
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: days,
+      opens,
+      closes,
+    })),
+    // Where the agency works — what a "real estate agency in Mehdia" search matches.
+    areaServed: siteConfig.areasServed.map((name) => ({ '@type': 'City', name })),
     sameAs: Object.values(siteConfig.links),
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      // eslint-disable-next-line react/no-danger
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-    />
-  );
+  return <JsonLd data={schema} />;
 }
 
 export default async function RootLayout({
@@ -155,8 +161,9 @@ export default async function RootLayout({
         <RealEstateAgentJsonLd />
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Provider>
+            <SiteViewBeacon />
             <Navbar />
-            <Box minH="calc(100vh)" bg="brand.500">
+            <Box minH="calc(100vh)" bg="brand.500" pb={{ base: 20, md: 28 }}>
               {children}
             </Box>
             <Footer />

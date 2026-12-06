@@ -10,7 +10,8 @@
     "homeLink": "Majestic Keys - Accueil",
     "logoAlt": "Logo Majestic Keys",
     "language": "Langue",
-    "changeLanguage": "Changer de langue"
+    "changeLanguage": "Changer de langue",
+    "breadcrumb": "Fil d'Ariane"
   },
   "nav": {
     "openMenu": "Ouvrir le menu",
@@ -45,7 +46,9 @@
     "visit": "Visiter",
     "navigation": "Navigation",
     "support": "Support",
-    "details": "Coordonnées"
+    "details": "Coordonnées",
+    "whatsAppMessage": "Bonjour Majestic Keys, je souhaite des informations.",
+    "areas": "Nos secteurs"
   },
   "home": {
     "hero": {
@@ -186,6 +189,31 @@
       "step3Body": "Nous défendons vos intérêts à chaque étape, de l'offre jusqu'à la signature.",
       "step4Title": "Suivi",
       "step4Body": "Un accompagnement personnalisé se poursuit bien au-delà de la transaction."
+    },
+    "faq": {
+      "title": "Questions fréquentes",
+      "items": [
+        {
+          "q": "Dans quelles villes intervenez-vous ?",
+          "a": "Majestic Keys accompagne ses clients à Kénitra, à Mehdia et à Plage des Nations, pour l'achat, la vente et la location."
+        },
+        {
+          "q": "Comment organiser une visite ?",
+          "a": "Les visites se font sur rendez-vous avec un conseiller. Vous pouvez réserver un créneau en ligne depuis la page Rendez-vous, nous écrire sur WhatsApp ou nous appeler."
+        },
+        {
+          "q": "Pourquoi l'adresse exacte d'un bien n'est-elle pas affichée ?",
+          "a": "Par discrétion pour les propriétaires, la carte indique la zone où se situe le bien. L'adresse exacte est communiquée lors de la prise de rendez-vous."
+        },
+        {
+          "q": "Quels types de biens proposez-vous ?",
+          "a": "Villas, appartements, maisons et duplex, terrains, locaux commerciaux et bureaux, à la vente, à la location et en location de vacances."
+        },
+        {
+          "q": "Je souhaite vendre ou louer mon bien. Comment procéder ?",
+          "a": "Contactez-nous par téléphone, WhatsApp ou via le formulaire de contact : un conseiller échange avec vous sur votre projet et sur l'estimation de votre bien."
+        }
+      ]
     }
   },
   "contact": {
@@ -234,11 +262,13 @@
       "title": "Notre sélection",
       "subtitle": "Une sélection exclusive des biens les plus prestigieux du royaume, de la villa contemporaine au domaine historique.",
       "metaTitle": "Nos biens",
-      "metaTitlePaged": "Nos biens - page {page}",
+      "metaTitlePaged": "{title} - page {page}",
       "metaDescription": "Parcourez la sélection Majestic Keys : villas, appartements et biens d'exception à la vente et à la location au Maroc.",
       "resultCount": "{count, plural, =0 {Aucun bien} one {# bien} other {# biens}} - page {page} sur {totalPages}",
       "emptyTitle": "Aucun bien ne correspond à votre recherche",
-      "emptyBody": "Essayez d'élargir vos critères - un budget plus large ou une autre ville."
+      "emptyBody": "Essayez d'élargir vos critères - un budget plus large ou une autre ville.",
+      "heading": "{type, select, villa {Villas} appartment {Appartements} house {Maisons et duplex} land {Terrains} commercial {Locaux commerciaux} business {Bureaux et plateaux} other {Biens immobiliers}}{intent, select, sale { à vendre} rent { à louer} shortlet { en location de vacances} other {}}{hasCity, select, yes { à {city}} other {}}",
+      "headingDescription": "{heading} : la sélection Majestic Keys, agence immobilière à Kénitra, mise à jour en continu. Visites sur rendez-vous."
     },
     "toolbar": {
       "grid": "Grille",
@@ -293,7 +323,10 @@
       "advisorName": "Zahri Mohammed",
       "downPayment": "Apport personnel (%)",
       "viewingRequestMessage": "Bonjour Majestic Keys,\n\nJe suis intéressé(e) par le bien « {title} » (réf. {ref}) et je souhaite organiser une visite.\n\n{url}",
-      "priceLabel": "Prix"
+      "priceLabel": "Prix",
+      "location": "Localisation",
+      "locationApproximate": "Emplacement approximatif : le bien se situe dans la zone indiquée. L'adresse exacte est communiquée lors de la prise de rendez-vous.",
+      "locationMapLabel": "Carte de la zone où se situe le bien : {place}"
     },
     "mortgage": {
       "title": "Simulateur de prêt",
@@ -398,7 +431,11 @@
     "notFoundTitle": "Cette page n'existe pas",
     "notFoundBody": "Le bien que vous cherchez a peut-être été vendu, loué, ou retiré de notre sélection.",
     "notFoundMetaTitle": "Page introuvable",
-    "propertyNotFound": "Bien introuvable"
+    "propertyNotFound": "Bien introuvable",
+    "propertyGoneEyebrow": "Bien indisponible",
+    "propertyGoneTitle": "Ce bien n'est plus disponible",
+    "propertyGoneBody": "Il a peut-être été vendu, loué ou retiré. Voici nos derniers biens en ligne.",
+    "similarTitle": "Nos derniers biens"
   },
   "seo": {
     "title": "Majestic Keys | Agence Immobilière de Luxe à Kénitra",
@@ -506,7 +543,7 @@
       "transactionType": "Vous souhaitez",
       "categories": "Type de bien",
       "cities": "Villes",
-      "citiesPlaceholder": "Kénitra, Rabat",
+      "citiesPlaceholder": "Kénitra, Mehdia",
       "citiesHint": "Séparez plusieurs villes par une virgule.",
       "budgetMin": "Budget minimum ({currency})",
       "budgetMax": "Budget maximum ({currency})",
@@ -777,6 +814,93 @@
       "authorCityPlaceholder": "Acheteur à Kénitra",
       "submit": "Envoyer mon avis",
       "note": "Votre avis est relu par {agency} avant d'apparaître sur le site."
+    }
+  },
+  "booking": {
+    "metaTitle": "Prendre rendez-vous",
+    "metaDescription": "Réservez en ligne un rendez-vous avec un conseiller Majestic Keys : visite, estimation ou échange sur votre projet immobilier.",
+    "eyebrow": "Rendez-vous",
+    "title": "Prendre rendez-vous",
+    "intro": "Choisissez le créneau qui vous convient. Vous recevrez une confirmation par e-mail.",
+    "unavailableTitle": "La réservation en ligne n'est pas disponible pour le moment",
+    "unavailableBody": "Contactez-nous directement, nous conviendrons ensemble d'un rendez-vous.",
+    "whatsApp": "WhatsApp",
+    "errorTitle": "Service momentanément indisponible",
+    "errorBody": "Impossible de charger les disponibilités. Réessayez dans un instant.",
+    "retry": "Réessayer",
+    "bookedTitle": "Votre rendez-vous est enregistré",
+    "bookedBody": "Nous vous attendons le {when}. Un e-mail de confirmation vous a été envoyé, avec un lien pour le déplacer ou l'annuler.",
+    "addToCalendar": "Ajouter à mon agenda",
+    "manage": "Gérer mon rendez-vous",
+    "chooseAgent": "Votre conseiller",
+    "chooseType": "Type de rendez-vous",
+    "duration": "{minutes} min",
+    "locationMode": {
+      "AGENCY": "À l'agence",
+      "VISITOR_ADDRESS": "Chez vous",
+      "PHONE": "Par téléphone",
+      "VIDEO": "En visio"
+    },
+    "chooseDay": "Choisissez un jour",
+    "chooseTime": "Choisissez une heure",
+    "timeZoneNote": "Heures affichées : {timeZone}.",
+    "slotsError": "Impossible de charger les créneaux.",
+    "noSlots": "Aucun créneau disponible dans les 30 prochains jours. Contactez-nous directement.",
+    "yourDetails": "Vos coordonnées",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "emailHint": "La confirmation et le lien de gestion y sont envoyés.",
+    "visitorAddress": "Adresse du rendez-vous",
+    "notes": "Message (facultatif)",
+    "notesPlaceholder": "Le bien qui vous intéresse, votre projet…",
+    "required": "Ce champ est obligatoire.",
+    "invalidPhone": "Numéro de téléphone invalide.",
+    "invalidEmail": "Adresse e-mail invalide.",
+    "summary": "Rendez-vous le {when}.",
+    "submit": "Confirmer le rendez-vous",
+    "submitting": "Envoi…",
+    "submitErrorTitle": "Action impossible",
+    "submitErrorBody": "Une erreur est survenue. Réessayez ou contactez-nous.",
+    "slotTaken": "Ce créneau vient d'être pris. Choisissez-en un autre.",
+    "rateLimited": "Trop de tentatives. Patientez une minute avant de réessayer.",
+    "manageTitle": "Votre rendez-vous",
+    "invalidTitle": "Rendez-vous introuvable",
+    "invalidBody": "Ce lien n'est pas valide. Contactez-nous si vous pensez qu'il s'agit d'une erreur.",
+    "cancelledNotice": "Ce rendez-vous a été annulé.",
+    "when": "Date et heure",
+    "what": "Objet",
+    "withWhom": "Avec",
+    "where": "Lieu",
+    "move": "Déplacer",
+    "cancel": "Annuler le rendez-vous",
+    "noLongerChangeable": "Ce rendez-vous ne peut plus être modifié en ligne.",
+    "confirmMove": "Confirmer le nouveau créneau",
+    "moved": "Rendez-vous déplacé",
+    "back": "Retour",
+    "cancelConfirm": "Voulez-vous vraiment annuler ce rendez-vous ?",
+    "confirmCancel": "Oui, annuler",
+    "cancelledDone": "Rendez-vous annulé"
+  },
+  "landing": {
+    "intent": "{intent, select, sale {Vente} other {Location}}",
+    "title": "Immobilier {intent, select, sale {à vendre} other {à louer}} à {city}",
+    "metaTitle": "Immobilier {intent, select, sale {à vendre} other {à louer}} à {city} : villas, appartements, maisons",
+    "metaDescription": "Biens {intent, select, sale {à vendre} other {à louer}} à {city} : villas, appartements, maisons et terrains sélectionnés par Majestic Keys, agence immobilière à Kénitra. Visites sur rendez-vous.",
+    "intentIntro": "Majestic Keys vous présente ci-dessous les biens actuellement {intent, select, sale {à vendre} other {à louer}} à {city}. Chaque visite est organisée sur rendez-vous avec un conseiller.",
+    "seeAll": "Voir tous les biens {intent, select, sale {à vendre} other {à louer}} à {city}",
+    "emptyTitle": "Aucun bien en ligne pour le moment",
+    "emptyBody": "Notre portefeuille à {city} évolue chaque semaine et certains biens ne sont pas publiés. Contactez-nous pour connaître les disponibilités.",
+    "latestTitle": "Nos derniers biens",
+    "otherTitle": "Explorer aussi",
+    "link": "{intent, select, sale {Vente} other {Location}} à {city}",
+    "bookCta": "Prendre rendez-vous",
+    "contactCta": "Nous contacter",
+    "cities": {
+      "kenitra": "Capitale du Gharb, Kénitra s'étend sur la rive de l'oued Sebou, à une quarantaine de kilomètres au nord de Rabat. Reliée à la capitale par l'autoroute et par le train à grande vitesse Al Boraq, la ville attire familles, actifs et investisseurs, entre quartiers résidentiels établis et programmes récents.",
+      "mehdia": "Station balnéaire à l'embouchure du Sebou, Mehdia se trouve à quelques kilomètres de Kénitra. Sa longue plage, sa kasbah historique et la proximité du lac de Sidi Boughaba en font une adresse recherchée, pour une résidence principale au calme comme pour une maison de vacances.",
+      "plage-des-nations": "Sur la côte atlantique, à Sidi Bouknadel, entre Salé et Kénitra, Plage des Nations est une station balnéaire résidentielle organisée autour de sa plage et de son golf. Appartements et villas y séduisent ceux qui cherchent un cadre de bord de mer à proximité de Rabat."
     }
   }
 }

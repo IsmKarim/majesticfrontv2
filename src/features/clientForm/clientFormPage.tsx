@@ -184,7 +184,7 @@ export default function ClientFormPage({ token }: { token: string }) {
 
     return (
         <>
-            <Box pt="120px" pb={{ base: 10, md: 14 }} px={4} bg="brand.600" textAlign="center">
+            <Box pt={{ base: "168px", md: "200px" }} pb={{ base: 10, md: 14 }} px={4} bg="brand.600" textAlign="center">
                 {agency?.logoUrl && (
                     <Flex justify="center" mb={5}>
                         <Image src={agency.logoUrl} alt={agency.name} maxH="56px" objectFit="contain" />

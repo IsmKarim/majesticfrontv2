@@ -48,7 +48,7 @@ export default function ContactPage() {
 
     return (
         <>
-            <Box pt="120px" pb={{ base: 12, md: 20 }} px={4} bg="brand.600" textAlign="center">
+            <Box pt={{ base: "168px", md: "200px" }} pb={{ base: 12, md: 20 }} px={4} bg="brand.600" textAlign="center">
                 <HStack justify="center" gap={3} mb={4}>
                     <Box w="36px" h="1px" bg="secondary.500" />
                     <Text

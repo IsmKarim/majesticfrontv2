@@ -4,10 +4,11 @@ import { ApiError, apiGet, type Paginated } from "./api.client";
 import type { PropertyQuery } from "@/features/properties/property.query";
 import { isCatalogueEnabled } from "@/config/site";
 import {
-    PROPERTY_TYPE_TO_CATEGORY,
+    PROPERTY_TYPE_TO_CATEGORIES,
     TRANSACTION_TO_API,
     categoryToPropertyType,
     cityName,
+    foldCity,
     normalizeTransactionType,
 } from "@/config/propertyOptions";
 import { type Property, type PropertyImage, mockProperties } from "@/types/property.type";
@@ -168,6 +169,7 @@ function toProperty(
         // The public point — already moved up to `radiusMeters` off the building.
         latitude: toNumber(property.location?.latitude),
         longitude: toNumber(property.location?.longitude),
+        locationRadiusMeters: property.location?.radiusMeters ?? null,
 
         totalArea: toNumber(property.totalArea) ?? 0,
         livingArea: toNumber(property.livingArea) ?? 0,
@@ -215,7 +217,9 @@ function toCatalogueSearch(query: PropertyQuery, lang: CatalogueLanguage): URLSe
     const { transactionType, propertyType, city, priceMin, priceMax, bedrooms } = query;
 
     if (transactionType && TRANSACTION_TO_API[transactionType]) params.set("transactionType", TRANSACTION_TO_API[transactionType]);
-    if (propertyType && PROPERTY_TYPE_TO_CATEGORY[propertyType]) params.set("category", PROPERTY_TYPE_TO_CATEGORY[propertyType]);
+    // Several categories go comma-separated: a listing matches any of them.
+    const categories = propertyType ? PROPERTY_TYPE_TO_CATEGORIES[propertyType] : undefined;
+    if (categories?.length) params.set("category", categories.join(","));
     if (city) params.set("city", cityName(city));
     if (priceMin !== undefined) params.set("minPrice", String(priceMin));
     if (priceMax !== undefined) params.set("maxPrice", String(priceMax));
@@ -229,10 +233,26 @@ function toCatalogueSearch(query: PropertyQuery, lang: CatalogueLanguage): URLSe
     return params;
 }
 
+/**
+ * A catalogue that predates the several-categories filter refuses the list
+ * with a 422. Asking again for the main category alone keeps the search
+ * working there, as it did before. Safe to delete once every API is updated.
+ */
+async function getListings(search: URLSearchParams): Promise<CatalogueSearchResponse> {
+    try {
+        return await apiGet<CatalogueSearchResponse>("public/listings", { search });
+    } catch (error) {
+        const categories = search.get("category")?.split(",") ?? [];
+        if (!(error instanceof ApiError) || error.status !== 422 || categories.length < 2) throw error;
+
+        const single = new URLSearchParams(search);
+        single.set("category", categories[0]);
+        return apiGet<CatalogueSearchResponse>("public/listings", { search: single });
+    }
+}
+
 async function searchCatalogue(query: PropertyQuery, lang: CatalogueLanguage): Promise<Paginated<Property>> {
-    const res = await apiGet<CatalogueSearchResponse>("public/listings", {
-        search: toCatalogueSearch(query, lang),
-    });
+    const res = await getListings(toCatalogueSearch(query, lang));
 
     return {
         items: res.items.map(({ property, ...listing }) => {
@@ -257,7 +277,9 @@ function matches(property: Property, query: PropertyQuery): boolean {
 
     if (transactionType && normalizeTransactionType(property.transactionType) !== transactionType) return false;
     if (propertyType && categoryToPropertyType(property.category) !== propertyType) return false;
-    if (city && property.city.toLowerCase() !== city.toLowerCase()) return false;
+    // The query carries a slug ("plage-des-nations"), the property a name — and
+    // the mocks spell "Kenitra" without its accent.
+    if (city && foldCity(property.city) !== foldCity(cityName(city))) return false;
     if (neighborhood && property.neighborhood?.toLowerCase() !== neighborhood.toLowerCase()) return false;
     if (priceMin !== undefined && property.price < priceMin) return false;
     if (priceMax !== undefined && property.price > priceMax) return false;

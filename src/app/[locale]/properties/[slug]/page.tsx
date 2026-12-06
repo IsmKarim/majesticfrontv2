@@ -3,12 +3,16 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Box, Flex, Grid, GridItem, Text, VStack } from "@chakra-ui/react";
 
+import Breadcrumbs, { localizedPath } from "@/components/seo/breadcrumbs";
+import JsonLd from "@/components/seo/jsonLd";
 import Iconify from "@/components/ui/iconify";
+import { landingPathFor } from "@/features/landing/landing.config";
 import { PROPERTYICONS } from "@/config/propertyIcons";
 import { siteConfig } from "@/config/site";
 import { defaultLocale, locales, type Locale } from "@/i18n/locales";
 import PropertyDetails from "@/features/properties/components/propertyDetails/propertyDetails";
 import PropertyFeatures from "@/features/properties/components/propertyDetails/propertyFeatures";
+import PropertyLocation from "@/features/properties/components/propertyDetails/propertyLocation";
 import PropertyMortgage from "@/features/properties/components/propertyDetails/propertyMortgage";
 import PriceCard from "@/features/properties/components/propertyDetails/propertyPriceCard";
 import PropertyViewBeacon from "@/features/properties/components/propertyDetails/propertyViewBeacon";
@@ -73,15 +77,22 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     };
 }
 
-function PropertyJsonLd({ property }: { property: Property }) {
+function PropertyJsonLd({ property, locale }: { property: Property; locale: string }) {
+    const hasPoint = property.latitude != null && property.longitude != null;
     const schema = {
         "@context": "https://schema.org",
         "@type": "RealEstateListing",
         name: property.title,
         description: property.description,
-        url: `${siteConfig.url}/properties/${property.slug}`,
-        image: absoluteUrl(property.coverImage.url),
-        datePosted: property.createdAt,
+        url: `${siteConfig.url}${localizedPath(locale, `/properties/${property.slug}`)}`,
+        image: (property.images?.length ? property.images : [property.coverImage]).slice(0, 6).map((img) => absoluteUrl(img.url)),
+        // The catalogue has no creation date; publication is the listing date.
+        ...(property.createdAt ? { datePosted: property.createdAt } : {}),
+        // The public point only: the centre of the area the map shows, never the building.
+        ...(hasPoint
+            ? { geo: { "@type": "GeoCoordinates", latitude: property.latitude, longitude: property.longitude } }
+            : {}),
+        provider: { "@id": `${siteConfig.url}/#agency` },
         numberOfRooms: property.bedrooms,
         numberOfBathroomsTotal: property.bathrooms,
         floorSize: { "@type": "QuantitativeValue", value: property.totalArea, unitCode: "MTK" },
@@ -102,13 +113,7 @@ function PropertyJsonLd({ property }: { property: Property }) {
         },
     };
 
-    return (
-        <script
-            type="application/ld+json"
-            // eslint-disable-next-line react/no-danger
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-        />
-    );
+    return <JsonLd data={schema} />;
 }
 
 const Attribute = ({ icon, label, value }: { icon: string; label: string; value?: string }) => {
@@ -136,9 +141,24 @@ export default async function PropertyPage({ params }: { params: Params }) {
     const { locale, slug } = await params;
     setRequestLocale(locale);
     const t = await getTranslations("properties.detail");
+    const tNav = await getTranslations("nav");
+    const tc = await getTranslations("common");
+    const tLanding = await getTranslations("landing");
 
     const property = await getPropertyBySlug(slug, locale);
     if (!property) notFound();
+
+    // Home › Properties › "Location à Kénitra" (when the place has a page) › this one.
+    const landing = landingPathFor(property.transactionType, property.city);
+    const crumbs = [
+        { label: tNav("home"), href: "/" },
+        { label: tNav("properties"), href: "/properties" },
+        ...(landing
+            ? [{ label: tLanding("link", { intent: property.transactionType.toLowerCase(), city: property.city }), href: landing }]
+            : []),
+        { label: property.title },
+    ];
+    const place = [property.neighborhood, property.city].filter(Boolean).join(", ");
 
     // Listings may carry only a cover photo; the gallery still needs one slide.
     // The provider leaves intrinsic dimensions null, so fall back to a 3:2 frame
@@ -155,8 +175,20 @@ export default async function PropertyPage({ params }: { params: Params }) {
     );
 
     return (
-        <Box pt={28} bg="brand.700" minH="100vh">
-            <PropertyJsonLd property={property} />
+        <Box pt={{ base: "144px", md: "160px" }} bg="brand.700" minH="100vh">
+            <PropertyJsonLd property={property} locale={locale} />
+
+            <Box px={{ base: 4, md: 10, xl: 20 }} pt={2}>
+                <Breadcrumbs items={crumbs} locale={locale} label={tc("breadcrumb")} />
+                <Text as="h1" fontSize={{ base: "2xl", md: "4xl" }} fontWeight="600" color="white" mt={4}>
+                    {property.title}
+                </Text>
+                {place && (
+                    <Text color="secondary.300" fontSize={{ base: "sm", md: "md" }} mt={1}>
+                        {place}
+                    </Text>
+                )}
+            </Box>
             <PropertyViewBeacon slug={property.slug} listingId={property.listingId} />
 
             <Box
@@ -203,6 +235,8 @@ export default async function PropertyPage({ params }: { params: Params }) {
                         </Box>
 
                         <PropertyFeatures property={property} />
+
+                        <PropertyLocation property={property} />
 
                         {property.transactionType === "Sale" && (
                             <Box mt={10}>

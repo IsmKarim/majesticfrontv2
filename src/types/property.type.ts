@@ -74,6 +74,8 @@ export interface Property {
     address?: string | null;
     latitude?: number | null;
     longitude?: number | null;
+    /** The point above is approximate: the property lies within this distance of it. */
+    locationRadiusMeters?: number | null;
 
     // ── Dimensions & layout ───────────────────────────────────────────────
     totalArea: number;

@@ -24,21 +24,23 @@ export const TRANSACTIONTYPES = [
 ] as const;
 
 export const CITIES = [
-    { label: "Casablanca", value: "casablanca" },
-    { label: "Marrakech", value: "marrakech" },
-    { label: "Kenitra", value: "kenitra" },
-    { label: "Mohammedia", value: "mohammedia" },
-    { label: "Salé", value: "sale" },
-    { label: "Tanger", value: "tanger" },
-    { label: "Rabat", value: "rabat" },
+    { label: "Kénitra", value: "kenitra" },
+    { label: "Mehdia", value: "mehdia" },
+    { label: "Plage des Nations", value: "plage-des-nations" },
 ];
 
 /**
- * URLs carry city slugs ("sale"); the catalogue matches the stored name, case
- * aside ("Salé"). An unknown slug is passed through as typed.
+ * URLs carry city slugs ("kenitra"); the catalogue matches the stored name
+ * exactly, case aside — accents count, so "Kenitra" finds nothing where
+ * "Kénitra" does. An unknown slug is passed through as typed.
  */
 export function cityName(slug: string): string {
     return CITIES.find((c) => c.value === slug.toLowerCase())?.label ?? slug;
+}
+
+/** "Kénitra" and "kenitra" alike: lower case, accents dropped. */
+export function foldCity(name: string): string {
+    return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
 /**
@@ -74,18 +76,18 @@ export function categoryToPropertyType(category: string): string {
 }
 
 /**
- * The catalogue's `category` filter takes a single value, so a slug spanning
- * several categories filters on its main one: "house" finds MAISON but not
- * DUPLEX or RIAD, "appartment" finds APARTMENT but not STUDIO.
+ * Slug -> every catalogue category it covers, the main one first. The
+ * catalogue's `category` filter takes several values and matches any of them,
+ * so "house" finds MAISON, DUPLEX and RIAD. Mirrors `CATEGORY_TO_TYPE` above.
  */
-export const PROPERTY_TYPE_TO_CATEGORY: Record<string, string> = {
-    villa: "VILLA",
-    appartment: "APARTMENT",
-    house: "MAISON",
-    land: "TERRAIN",
-    commercial: "LOCAL_COMMERCIAL",
-    business: "BUREAU",
-    other: "FERME",
+export const PROPERTY_TYPE_TO_CATEGORIES: Record<string, readonly string[]> = {
+    villa: ["VILLA"],
+    appartment: ["APARTMENT", "STUDIO"],
+    house: ["MAISON", "DUPLEX", "RIAD"],
+    land: ["TERRAIN"],
+    commercial: ["LOCAL_COMMERCIAL"],
+    business: ["BUREAU"],
+    other: ["FERME"],
 };
 
 /** Slug -> the catalogue's `transactionType`. */

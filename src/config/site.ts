@@ -12,7 +12,7 @@ export const siteConfig = {
   description: "Premium real estate agency offering luxury properties, expert guidance, and exceptional service for buying, selling, and renting properties.",
   tagline: "Your Key to Luxury Living",
   url: SITE_URL,
-  ogImage: `${SITE_URL}/og-image.jpg`,
+  ogImage: `${SITE_URL}/api/og`,
 
 
   contact: {
@@ -27,6 +27,15 @@ export const siteConfig = {
       country: "Morocco",
     },
   },
+
+  /** Machine-readable hours for the structured data; keep in step with `businessHours`. */
+  openingHours: [
+    { days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "09:30", closes: "18:30" },
+    { days: ["Saturday"], opens: "10:00", closes: "12:30" },
+  ],
+
+  /** The places the agency works in, for the structured data and the landing pages. */
+  areasServed: ["Kénitra", "Mehdia", "Plage des Nations"],
 
   businessHours: {
     weekdays: "9:30 AM - 6:30 PM",
@@ -61,12 +70,12 @@ export const siteConfig = {
     authors: [
       {
         name: "Majestic Keys Team",
-        url: "https://majestickeys.com/about/team",
+        url: `${SITE_URL}/team`,
       },
 
        {
         name: "Mohammed Zahri",
-        url: "https://majestickeys.com/about/team",
+        url: `${SITE_URL}/team`,
       },
     ],
     creator: "Majestic Keys",
@@ -136,10 +145,13 @@ export const siteConfig = {
     },
 
     // Maps
+    // Kénitra town centre. TODO: replace with the office's exact pin (the
+    // "Share > coordinates" of its Google Maps listing) — it feeds the
+    // LocalBusiness structured data.
     defaultMapCenter: {
-      lat: 33.5731,
-      lng: -7.5898,
-    }, // Casablanca coordinates
+      lat: 34.261,
+      lng: -6.5802,
+    },
     defaultMapZoom: 12,
   },
 

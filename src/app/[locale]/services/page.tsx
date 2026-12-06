@@ -1,6 +1,7 @@
 import { Box, HStack, Text } from "@chakra-ui/react";
 import ServicesGrid from "@/features/services/components/servicesGrid";
 import OurProcess from "@/features/services/components/ourProcess";
+import ServicesFaq from "@/features/services/components/servicesFaq";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 export default async function ServicesPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -9,7 +10,7 @@ export default async function ServicesPage({ params }: { params: Promise<{ local
     const t = await getTranslations("services");
     return (
         <>
-            <Box pt="120px" pb={{ base: 12, md: 20 }} px={4} bg="brand.600" textAlign="center">
+            <Box pt={{ base: "168px", md: "200px" }} pb={{ base: 12, md: 20 }} px={4} bg="brand.600" textAlign="center">
                 <HStack justify="center" gap={3} mb={4}>
                     <Box w="36px" h="1px" bg="secondary.500" />
                     <Text
@@ -50,6 +51,7 @@ export default async function ServicesPage({ params }: { params: Promise<{ local
 
             <ServicesGrid />
             <OurProcess />
+            <ServicesFaq />
         </>
     );
 }

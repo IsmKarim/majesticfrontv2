@@ -465,6 +465,46 @@ DELETE /website/newsletter/:id         website:manage — erasure on request
 
 The CSV columns: `email, firstName, language, status, source, consentAt, subscribedAt, unsubscribedAt, unsubscribeUrl` — the link is `{websiteUrl}/newsletter/unsubscribe/{token}` when the agency has a `websiteUrl`. Exports and erasures are audited.
 
+### Website analytics
+
+```http
+GET /website/analytics?from=&to=      website:manage — plan feature LISTING_STATS
+```
+
+How the whole site is visited — every page, property pages included — and what it brought in. Design: [WEBSITE.md](WEBSITE.md#analytics). Views come from the [site-view beacon](#site-view-beacon) and the property pages' [page-view beacon](#page-view-beacon).
+
+`from` / `to` as for [listing statistics](#listing-statistics): agency days, both included, by default today and the 29 days before; `from` after `to`, or more than **400** days, is **422**.
+
+```json
+{
+  "period":   { "from": "2026-11-07", "to": "2026-12-06" },
+  "totals":   { "views": 1840, "uniques": 912, "pagesPerVisitor": 2.02, "bounceRate": 0.431 },
+  "previous": { "period": { "from": "2026-10-08", "to": "2026-11-06" }, "views": 1502, "uniques": 760 },
+  "daily":    [ { "day": "2026-11-07", "views": 51, "uniques": 28 }, … ],
+  "byPage":   [ { "page": "PROPERTY", "views": 902 }, { "page": "HOME", "views": 410 }, … ],
+  "topPages":       [ { "path": "/", "page": "HOME", "views": 410 }, … ],
+  "topProperties":  [ { "propertyId": "…", "propertyRef": "V0010", "title": "Villa vue mer", "slug": "villa-vue-mer", "views": 96 }, … ],
+  "topCollections": [ { "collectionId": "…", "title": { "FR": "Nos coups de cœur" }, "slug": "nos-coups-de-coeur", "views": 61 }, … ],
+  "bySource":   [ { "source": "GOOGLE", "views": 640 }, { "source": "INTERNAL", "views": 588 }, … ],
+  "byDevice":   [ { "device": "MOBILE", "views": 1290 }, … ],
+  "byHour":     [ { "hour": 0, "views": 12 }, … { "hour": 23, "views": 40 } ],
+  "byLanguage": [ { "language": "FR", "views": 1500 }, { "language": null, "views": 22 }, … ],
+  "conversions": {
+    "leads": 31,
+    "leadsBySource": [ { "source": "WEBSITE", "leads": 19 }, { "source": "BOOKING", "leads": 8 }, … ],
+    "newsletterSubscriptions": 14,
+    "testimonials": 2,
+    "conversionRate": 0.034
+  }
+}
+```
+
+- `uniques` are distinct visitors **per day**, counted once across property pages and the rest. `pagesPerVisitor` is views over uniques; `bounceRate` the share of visitors who saw one page that day; `conversionRate` leads per visitor. All three are `null` with no visitor.
+- `previous` is the same number of days ending the day before `from`.
+- `page`: `HOME` `SEARCH` `COLLECTION` `TEAM` `CONTACT` `TESTIMONIALS` `ABOUT` `LEGAL` `OTHER`, and `PROPERTY` for property pages. `source` and `device` as for listing statistics; `INTERNAL` is a move from one page of the site to another.
+- `topPages` are the 10 most viewed paths other than properties' (never a query; a token in a path reads `:token`); `topProperties` and `topCollections` the 10 most viewed of each. `title` of a collection is its language map.
+- `leadsBySource`: `WEBSITE` (contact form), `BOOKING`, `STAY_REQUEST`, `PROPERTY_SUBMISSION`, `RENTAL_APPLICATION` — leads created in the period, not traced to a visit.
+
 ### Public website
 
 With `X-Agency-Key`, like the [catalogue](#public-catalogue). `?lang=` on every read.
@@ -479,6 +519,7 @@ GET  /public/testimonials                    approved, featured first; ?featured
 POST /public/testimonials                    { authorName, authorCity?, rating?, body, language?, authorEmail?, website (honeypot) } → 201 { received: true }
 POST /public/newsletter/subscribe            { email, firstName?, language?, source?, consent: true, website (honeypot) } → 201 { subscribed: true }
 POST /public/newsletter/unsubscribe/:token   → 200 { unsubscribed: true }, whatever the token
+POST /public/site/view                       { page, path?, collectionSlug?, referrer?, utmSource?, lang? } → 204 — the site-view beacon, below
 ```
 
 The two `POST`s a stranger can send carry the contact form's rate limit and answer **404** when their section is switched off. Neither answer says whether the address or text was new.
@@ -1852,7 +1893,7 @@ The agency's commission ledger: every line earned, or still to be earned, on a [
 
 - **`status`** is derived: `PENDING` (not earned — a sale still at its compromis), `EARNED` (the acte, or the lease signed), `INVOICED`, `PAID`. Earned is not received. Each line names its `source` (`{ kind: SALE | LEASE, id, ref, property }`). Lines of a **cancelled** sale are never listed: they will not be earned.
 - Filters: `status`, `source` (`SALE` / `LEASE`), `from` / `to` on the day it was earned. Sorts: `earned` (default, latest first, pending last), `newest`, `oldest`.
-- **`invoiced`** and **`paid`** take `at` (`YYYY-MM-DD`, default today in Casablanca). Only an **earned** line (**422** otherwise), never dated before the day it was earned (**422**). Paid needs no invoice first. Marking what is already marked changes nothing — the first date stands. **`unpaid`** clears a payment recorded by mistake (**422** when there is none).
+- **`invoiced`** and **`paid`** take `at` (`YYYY-MM-DD`, default today in Casablanca). Only an **earned** line (**422** otherwise), never dated before the day it was earned (**422**). Paid needs no invoice first. Marking what is already marked changes nothing — the first date stands. **`unpaid`** clears a payment recorded by mistake (**422** when there is none). Once a line has a live [invoice](#invoices), **`paid`** and **`unpaid`** are `422`: it is paid by recording the [payment](#payments) (`POST /payments`) and unpaid by voiding it; the line follows its invoice, paid on the day the settling payment came in.
 - **`summary`** — commission earned between `from` and `to`, per currency: `earned`, `paid`, `outstanding`, `bySource` (`sales`, `leases`), and `pending` now (sales at their compromis).
 
 Permissions: **`commission:read`** and **`commission:settle`** — OWNER and MANAGER. A sale or lease still shows its own lines to whoever can read it.
@@ -1863,12 +1904,82 @@ Permissions: **`commission:read`** and **`commission:settle`** — OWNER and MAN
 
 - **Made out to** the line's side: on a sale the sellers (`MANDATOR`) or the buyers (`COUNTERPARTY`), on a lease the landlords or the tenants — every one of them, with their address, and their ICE and RC for a company.
 - **Amounts:** the line's `amount` is **HT** (like the [tariffs](#agency-settings) it is priced from). The agency's `feeVatRate` (default 20 %) is added on top and the invoice prints HT, VAT and TTC, and the TTC in words. Rounded half up to the centime. All of it is frozen in the snapshot: a later change to the rate never changes an issued invoice.
-- **Numbering:** its own yearly series, `FA-2026-0001`, allocated in the issuing transaction — a refused or failed issue burns no number. Never an edition number: a wrong invoice is [voided](#documents) (it keeps its number and stays in the register) and a corrected one issued, which takes the next.
-- **One live invoice per line:** issuing while one exists is `409` (its `documentId` and `number` in `details`) — void it first. A partial unique index backs this. `GET /commissions` and `/commissions/:id` show it as `invoice: { documentId, number, status } | null`; `GET /documents?commissionId=` lists every invoice of a line, voided ones included.
-- **Marks the line invoiced** on the invoice's date when it was not already. Voiding the invoice later leaves `invoicedAt` as it is. A line already marked **paid** prints *Acquittée le …* instead of the bank details.
+- **Numbering:** its own yearly series, `FA-2026-0001`, allocated in the issuing transaction — a refused or failed issue burns no number, and shared with every [invoice](#invoices) of the agency. Never an edition number, never voided: a wrong invoice is [credited](#invoices) (`POST /invoices/:id/credit`), which keeps its number in the register; credited in full, the line can be invoiced again and takes the next number.
+- **In the books:** issuing also records the [invoice](#invoices) (`source: COMMISSION`, billed to the first party of the side, PAID at birth when the line was already marked paid) — `GET /invoices?commissionId=` lists them. The document is its print and is never voided (`422`).
+- **One live invoice per line:** issuing while one that is not CANCELLED exists is `409` (its `invoiceId` and `number` in `details`) — credit it first. A partial unique index backs this. `GET /commissions` and `/commissions/:id` show it as `invoice: { invoiceId, documentId, number, status } | null` (the invoice's status).
+- **Marks the line invoiced** on the invoice's date when it was not already. Crediting the invoice in full clears `invoicedAt` again (the line is EARNED). A line already marked **paid** prints *Acquittée le …* instead of the bank details.
 - **`dueDate`** (`YYYY-MM-DD`, not before today): absent, the invoice reads *payable à réception*. **`locale`** as for every document.
 - **Refused (`422`)** for a line not earned yet, a zero amount, a sale or lease with nobody on that side, or an agency missing its legal identity — the usual `ice`, `rc`, `address`, `phonenumber`, **plus `taxId`** (the IF), which an invoice must carry.
 - **Template:** `COMMISSION_INVOICE` in [document templates](#document-templates). The snapshot: `number`, `issuedAt`, `agency`, `invoice { issueDate, dueDate, paidOn, currency, amountHT, vatRate, vatAmount, amountTTC, notes }`, `billedAs` (`SELLER` `BUYER` `LANDLORD` `TENANT`), `billedTo[]` (parties, as on a mandate), `transaction { kind, ref, side, amount, currency, date, notary }` (the sale price and the acte, or the monthly rent and the signature), `property` (as on a lease).
+
+## Invoices
+
+Design and reasoning: [FINANCE.md](FINANCE.md). The agency's invoices and credit notes (avoirs) — its fees, never rent. Needs the **`FINANCE`** module; **`invoice:read`**, **`invoice:issue`**, **`invoice:credit`** — OWNER and MANAGER.
+
+| Method | Path | |
+|---|---|---|
+| `GET` | `/invoices` | Paged. Filters: `kind` (`INVOICE` `CREDIT_NOTE`), `status`, `state` (`OPEN`: issued and still owed; `OVERDUE`: open, past its due date), `source` (`COMMISSION` `MANAGEMENT_FEE` `MANUAL`), `clientId`, `commissionId`, `from` / `to` (issue date), `q` (part of the number). `sort`: `issued` (default), `newest`, `oldest`, `due`. |
+| `GET` | `/invoices/:id` | |
+| `POST` | `/invoices` | A **draft**: `clientId`, `lines[]` (`label`, `quantity` default 1, `unitPriceHT`, `vatRate` default the agency's `feeVatRate`), `dueDate?`, `currency?`, `notes?`. `201`. |
+| `PATCH` | `/invoices/:id` | A draft only (`422` once issued). `lines`, when sent, replaces them all. |
+| `DELETE` | `/invoices/:id` | A draft only (`422` once issued) → `{ deleted: true, id }`. |
+| `POST` | `/invoices/:id/issue` | DRAFT → ISSUED: the next `FA-YYYY-NNNN`, dated today in the agency's zone, and its PDF (an `INVOICE` [document](#documents), made in the background). `locale?`. `422` for a zero total, a due date before today, or an agency without its `taxId` (IF) — a refusal burns no number. |
+| `POST` | `/invoices/:id/credit` | A **credit note** (`AV-YYYY-NNNN`, a `CREDIT_NOTE` document) against an issued invoice — the only way to take one back. `reason` (printed), `lines?`: absent, in full (only while nothing is paid or credited yet). Never beyond what the invoice still bills (`422`, naming both amounts). Returns the credit note, `201`. The invoice becomes PARTIAL, or CANCELLED when credited to zero; a commission's line is then EARNED again. |
+
+An invoice reads with its `lines`, `client { id, displayName }`, `creditedInvoice` (on a credit note), `creditNotes[]`, `document { id, kind, number, status, renderStatus } | null` (its print), and two computed fields: **`outstanding`** (TTC − paid − credited, `"0.00"` once settled, cancelled or for a credit note) and **`overdue`**.
+
+- **Amounts:** HT on each line; VAT per line at its rate, rounded half up to the centime; `totalTTC = totalHT + totalVAT`. A credit note's totals are positive — its `kind` says they count against.
+- **Never edited, deleted or voided once issued.** Voiding its document is `422` too: issue a credit note.
+- **Templates:** `INVOICE` and `CREDIT_NOTE` in [document templates](#document-templates). The snapshot: `number`, `issuedAt`, `agency`, `billedTo` (one party, as on a mandate), `invoice { issueDate, dueDate, currency, notes, totalHT, totalVAT, totalTTC, vat[] { rate, base, vat } }`, `lines[] { label, quantity, unitPriceHT, vatRate, totalHT, totalVAT }`, `credits { number, issueDate, reason } | null` (on a credit note: the invoice it credits).
+
+## Payments
+
+Design and reasoning: [FINANCE.md](FINANCE.md#payments-f2). Money received for the agency's invoices (not rent: that is `/rent-calls`). Needs the **`FINANCE`** module; **`payment:read`**, **`payment:record`**, **`payment:void`** — OWNER and MANAGER.
+
+| Method | Path | |
+|---|---|---|
+| `GET` | `/payments` | Paged. Filters: `clientId`, `invoiceId` (allocated to it), `method`, `from` / `to` (received), `voided` (`true` / `false`). `sort`: `received` (default), `newest`, `oldest`. |
+| `GET` | `/payments/:id` | |
+| `POST` | `/payments` | `clientId`, `amount`, `method` (`TRANSFER` `CHEQUE` `CASH` `OTHER`), `receivedAt?` (default today, never in the future), `currency?`, `reference?`, `bank?`, `notes?`, and either `allocations[] { invoiceId, amount }` or `onAccount: true` — neither: the client's open invoices, oldest first. `201`. |
+| `POST` | `/payments/:id/allocations` | Spreads what the payment still holds on account: `allocations?` (absent: oldest first). `422` when it is allocated in full, voided, or the client owes nothing. |
+| `POST` | `/payments/:id/void` | `reason`. Every invoice it paid owes that money again; a commission paid with it is unpaid again. Idempotent. |
+
+A payment reads with `client { id, displayName }`, `allocations[] { invoiceId, amount, vatAmount, invoice { id, number, status, commissionId } }`, and **`unallocated`** (on account; `"0.00"` once voided). An invoice now reads with its `allocations[] { amount, vatAmount, vatDate, payment { id, receivedAt, method, reference, voidedAt } }`. An allocation also carries `vatDate`, the day its VAT is due (the VAT report). Allocations are append-only: spreading more of a payment onto an invoice it already part-paid adds a row.
+
+- **Refused (`422`)**, naming the amounts: an invoice that is not one of the client's open invoices (or in another currency), an invoice paid beyond what it owes, allocations beyond the payment, `onAccount` with `allocations`.
+- **`vatAmount`**: the VAT a part carries, in proportion of the invoice net of its credit notes; the part that settles it takes what is left, so the parts add up exactly.
+
+## Receivables
+
+Design and reasoning: [FINANCE.md](FINANCE.md#receivables-and-reminders-f3). What the agency is owed. Needs the **`FINANCE`** module; **`invoice:read`** (the letter: **`invoice:issue`**) — OWNER and MANAGER.
+
+| Method | Path | |
+|---|---|---|
+| `GET` | `/receivables` | The aging table: `{ asOf, reminderDays, totals[], clients[] }`. A row per client and currency: `client { id, displayName }`, `currency`, `notDue`, `d1to30`, `d31to60`, `d61to90`, `d90plus`, `total`, `onAccount`, `balance`, `oldestDue`, `maxDaysOverdue`. Filter: `clientId`. |
+| `GET` | `/receivables/clients/:clientId` | One client's account: `totals[]`, `invoices[] { id, number, currency, issueDate, dueDate, totalTTC, outstanding, daysOverdue, bucket, level, reminders[] }`, `onAccount[] { paymentId, receivedAt, method, reference, currency, unallocated }`. `404` for another agency's client. |
+| `POST` | `/invoices/:id/reminder-letter` | `locale?`. A `PAYMENT_REMINDER` document numbered `<invoice number>-R<rank>`, rendered in the background. `201`. `422` unless the invoice is open and overdue. |
+
+An invoice now reads with `reminders[] { id, kind (ALERT, LETTER), level, daysOverdue, documentId, createdAt }`. The agency carries `invoiceReminderDays` (default `[7, 15, 30]`; `[]` stops the alerts), set with `PATCH /agency`.
+
+## VAT report
+
+Design and reasoning: [FINANCE.md](FINANCE.md#vat-report-f4). The VAT collected on the agency's fees, to declare. Needs the **`FINANCE`** module; **`finance:report`** — OWNER and MANAGER.
+
+| Method | Path | |
+|---|---|---|
+| `GET` | `/finance/vat` | `period` (`2026-12` or `2026-Q4`, required), `basis` (`CASH`, the régime d'encaissement; `ACCRUAL`, the régime des débits; absent, the agency's `vatBasis`). Returns `{ basis, period { label, from, to, over }, totals[] { currency, base, vat, ttc, rates[] { rate, base, vat, ttc } }, late, lines[] }`. A line: `date`, `type` (`RECEIPT` `REVERSAL` on a cash basis; `INVOICE` `CREDIT_NOTE` on an accrual basis), `late`, `currency`, `invoice { id, number, issueDate }`, `credits { id, number }` (a credit note), `client { id, displayName, ice }`, `payment { id, receivedAt, method, reference }` (cash basis), `base`, `vat`, `ttc`, `rates[]`. Amounts are signed. |
+| `GET` | `/finance/vat/export.csv` | The same parameters; one row per line and rate. |
+
+## Journal
+
+Design and reasoning: [FINANCE.md](FINANCE.md#journal-f5). The agency's books as journal entries, for its accountant. Needs the **`FINANCE`** module; **`finance:export`** — OWNER and MANAGER (changing the settings: **`agency:update`**, OWNER).
+
+| Method | Path | |
+|---|---|---|
+| `GET` | `/finance/settings` | `{ vatBasis, accounts { clients, revenue, vatCollected, vatPending, bank, cheques, cash }, journals { sales, bank, cash, misc }, defaults { accounts, journals } }`. |
+| `PATCH` | `/finance/settings` | `vatBasis?` (`CASH` `ACCRUAL`), `accounts?`, `journals?`: each key a value to set (an account: letters and digits, up to 20; a journal code: capitals and digits, up to 6) or `null` for the default back. Returns the settings. |
+| `GET` | `/finance/journal` | `period`: a month (`2026-12`), a quarter (`2026-Q4`) or a year (`2026`). Returns `{ period, vatBasis, accounts, journals, totals[] { currency, debit, credit, balanced }, balances[] { currency, account, debit, credit, balance }, late, entries[] }`. An entry: `journal`, `date`, `piece`, `label`, `currency`, `late`, `source { type (INVOICE CREDIT_NOTE PAYMENT PAYMENT_VOID VAT_DUE VAT_DUE_REVERSED), id }`, `lines[] { account, label, debit, credit, client { id, displayName } }`. |
+| `GET` | `/finance/journal/export.csv` | `period`. One row per line: Journal, Date, Pièce, Compte, Tiers, Code tiers, Libellé, Débit, Crédit, Devise, Saisie tardive. |
 
 ## Subscriptions
 
@@ -1886,6 +1997,14 @@ PUT   /admin/tenants/:tenantId/subscription            { planCode, status?, peri
 POST  /admin/tenants/:tenantId/subscription/renew      { months, amount?, currency?, paymentReference?, note? }
 POST  /admin/tenants/:tenantId/subscription/suspend    { reason }
 POST  /admin/tenants/:tenantId/subscription/resume     { note? }
+
+GET   /subscription/invoices?page=&limit=              session — OWNER (agency:update): the tenant's platform invoices
+GET   /subscription/invoices/:id/html | /pdf           its page, its PDF (503 without a renderer)
+
+GET   /admin/platform-invoices?tenantId=&kind=&from=&to=&page=&limit=
+GET   /admin/platform-invoices/:id                     and /:id/html, /:id/pdf
+POST  /admin/subscription-events/:eventId/invoice      an event that recorded money but no invoice
+POST  /admin/platform-invoices/:id/credit              { reason } — cancels it in full (PA-…)
 ```
 
 - **`GET /subscription`** returns `{ plan: { code, name }, status, phase, readOnly, graceEndsAt, daysLeft, currentPeriodStart, currentPeriodEnd, features: { REQUESTS: true, … }, usage: { seats: { used, limit }, agencies, properties, activeListings, aiGenerations }, aiAllowanceResetsAt }`. A `limit` of `null` means unlimited. The operator's `note` and the reason for a suspension are never in it.
@@ -1903,6 +2022,7 @@ POST  /admin/tenants/:tenantId/subscription/resume     { note? }
   - A retired plan is **409**, unless the tenant is already on it.
   - A suspended subscription stays suspended through a PUT.
 - **renew** moves the end `months` forward, from whichever is later: now or the current end. An open-ended subscription is **409**. Suspend and resume are idempotent.
+- **Platform invoices** ([FINANCE.md](FINANCE.md#platform-invoices-f6)): an event that records an `amount` is invoiced in the same transaction when the platform's identity is configured (`PLATFORM_*`): `PF-YYYY-NNNN`, paid, the amount taken as TTC. Each event in the history carries `platformInvoice { id, number }` or `null`. A platform invoice reads with `kind`, `number`, `tenant`, `agency`, `issueDate`, `currency`, `vatRate`, `totalHT`, `totalVAT`, `totalTTC`, `label`, `paidAt`, `paymentReference`, `reason`, `creditedInvoice`, `creditNote`. Invoicing an event twice, or crediting an invoice twice: **409**. An event without money, a credit note credited, or the platform's identity missing (naming the env keys): **422**.
 - **`POST /admin/tenants`** and **`/admin/bootstrap`** accept `planCode` and `trialDays`, and return the trial they started.
 
 ## Support tickets
@@ -2087,6 +2207,7 @@ Each notification is `{ id, kind, data, links, actor, read, readAt, createdAt }`
 | `RENT_PAID` | a payment completes a rent call | the office | `ref`, `tenantName`, `propertyTitle`, `totalDue`, `currency` |
 | `OWNER_STATEMENT_READY` | the rent schedule drafts last month's owner statement | whoever opened the gestion and the office | `ref`, `unit`, `month`, `propertyTitle`, `propertyRef` |
 | `UTILITY_BILL_DUE` | a provider bill the agency pays is unpaid, due within 3 days or past (once per due date) | whoever entered the bill and the office | `label`, `unit`, `contractRef`, `dueDate`, `overdue`, `amount`, `currency`, `propertyTitle`, `propertyRef` |
+| `INVOICE_OVERDUE` | the invoice reminders: an open invoice reaches one of the agency's reminder levels (`invoiceReminderDays`, default J+7 / J+15 / J+30), once per level | whoever issued the invoice and the office | `number`, `client`, `outstanding`, `currency`, `daysOverdue`, `level` |
 | `CALENDAR_CONFLICT` | an imported event falls on dates already taken here | the office | `channel`, `calendarName`, `propertyTitle`, `propertyRef`, `startDate`, `endDate`, `summary` |
 | `CALENDAR_SYNC_FAILED` | a calendar feed cannot be read (once a day per calendar) | the office | `channel`, `calendarName`, `propertyTitle`, `propertyRef`, `error` |
 | `OFFER_MADE` | an offer or counter-offer is made | the deal's agent; the office too for a first offer | `offerId`, `ref`, `from`, `amount`, `currency`, `clientName`, `propertyTitle`, `propertyRef`; `counterOfRef` on a counter |
@@ -2144,7 +2265,8 @@ GET /public/listings
 
 | Query | Notes |
 |---|---|
-| `transactionType`, `category` | enum |
+| `transactionType` | enum |
+| `category` | enum, one or several: `category=DUPLEX,APARTMENT` (or the parameter repeated). A listing matches when its property is **any** of them; an unknown value answers 422 |
 | `city` | case-insensitive exact match |
 | `minPrice`, `maxPrice` | numeric string |
 | `minBedrooms` | int |
@@ -2241,6 +2363,34 @@ if (!sessionStorage.getItem(key)) {
 - **Always 204, empty**, for any well-formed body: a bot, the same visitor again within 30 minutes, or a property this key cannot see (draft, archived, another agency's, unknown) records nothing and says nothing. A malformed body is **422**; a missing key **403**.
 - Rate limited per IP (`PUBLIC_VIEW_RATE_LIMIT`, default **60/min**).
 - No IP or user agent is stored: a visitor is a hash salted per day. See [LISTING-STATS.md](LISTING-STATS.md) for the privacy note.
+
+### Site-view beacon
+
+```http
+POST /public/site/view    { page, path?, collectionSlug?, referrer?, utmSource?, lang? }   → 204
+```
+
+Sent **by every page of the site except a property's**, from the visitor's browser, on each page shown (client-side navigations included). A property's page sends the [page-view beacon](#page-view-beacon) instead, and only that one: [website analytics](#website-analytics) add the two up. Same transport: `fetch(…, { method: 'POST', keepalive: true })` with `X-Agency-Key`.
+
+```js
+let previous = document.referrer || undefined;        // the first page: where the visitor came from
+function siteView(page, collectionSlug) {             // call on load and after each client-side navigation
+  const utm = new URLSearchParams(location.search).get('utm_source') ?? undefined;
+  fetch(`${API}/public/site/view`, {
+    method: 'POST', keepalive: true,
+    headers: { 'Content-Type': 'application/json', 'X-Agency-Key': AGENCY_KEY },
+    body: JSON.stringify({ page, path: location.pathname, collectionSlug, referrer: previous, utmSource: utm, lang }),
+  }).catch(() => {});
+  previous = location.href;                           // the next page came from this one
+}
+```
+
+- `page` (required): `HOME` `SEARCH` `COLLECTION` `TEAM` `CONTACT` `TESTIMONIALS` `ABOUT` `LEGAL` `OTHER`. Anything else, `PROPERTY` included, is **422**.
+- `path` is `location.pathname`. A query or fragment sent with it is dropped, and a segment shaped like a token is stored as `:token`. **Pages opened by a token — a client form, the unsubscribe link — should send no beacon.**
+- `collectionSlug` on a collection's page; kept only if it is one of the agency's active collections.
+- `referrer`: `document.referrer` on the first page, the previous page's URL after a client-side navigation (`document.referrer` does not change there). Only its host is kept. `utmSource` wins over it.
+- **Always 204, empty**, for any well-formed body: a bot, or the same visitor on the same page again within 30 minutes, records nothing and says nothing. A malformed body is **422**; a missing key **403**.
+- The property beacon's rate limit (`PUBLIC_VIEW_RATE_LIMIT`, default **60/min** per IP) and privacy: no IP or user agent stored, a visitor is a hash salted per day.
 
 ### Client forms (public)
 
@@ -2498,9 +2648,14 @@ To add a user, [add them to an agency](#admin) (`POST /admin/agencies/:agencyId/
 | `GuestIdType` | `CIN` `PASSPORT` `RESIDENCE_PERMIT` `OTHER` |
 | `InspectionKind` | `ENTRY` `EXIT` |
 | `InspectionStatus` | `DRAFT` `COMPLETED` |
-| `DocumentKind` | `MANDATE` `VIEWING_RECEIPT` `LEASE_CONTRACT` `RESERVATION_CONFIRMATION` `INSPECTION` `RENT_CALL` `RENT_RECEIPT` `OWNER_STATEMENT` |
+| `DocumentKind` | `MANDATE` `VIEWING_RECEIPT` `LEASE_CONTRACT` `RESERVATION_CONFIRMATION` `INSPECTION` `RENT_CALL` `RENT_RECEIPT` `OWNER_STATEMENT` `COMMISSION_INVOICE` `INVOICE` `CREDIT_NOTE` `PAYMENT_REMINDER` |
 | `ManagedUnitStatus` | `ACTIVE` `ENDED` |
 | `PaymentMethod` | `TRANSFER` `CHEQUE` `CASH` `OTHER` |
+| `InvoiceKind` | `INVOICE` `CREDIT_NOTE` |
+| `InvoiceStatus` | `DRAFT` `ISSUED` `PARTIAL` `PAID` `CANCELLED` |
+| `InvoiceSource` | `COMMISSION` `MANAGEMENT_FEE` `MANUAL` |
+| `InvoiceReminderKind` | `ALERT` `LETTER` |
+| `VatBasis` | `CASH` `ACCRUAL` |
 | `BillingMode` | `ANNIVERSARY` `FIRST_OF_MONTH` |
 | `RentCallStatus` | `DUE` `PARTIAL` `PAID` `CANCELLED` |
 | `RentCallLineKind` | `RENT` `CHARGES` `CHARGE` `EXPENSE_REBILL` `UTILITY_OVERFLOW` `ADJUSTMENT` |
@@ -2510,20 +2665,20 @@ To add a user, [add them to an agency](#admin) (`POST /admin/agencies/:agencyId/
 | `BillingFrequency` | `MONTHLY` `QUARTERLY` `FOUR_MONTHLY` `HALF_YEARLY` `YEARLY` |
 | `DueTiming` | `IN_ADVANCE` `IN_ARREARS` |
 | `OwnerStatementStatus` | `DRAFT` `ISSUED` `PAID` |
-| `OwnerStatementLineKind` | `RENT_COLLECTED` `MANAGEMENT_FEE` `FEE_VAT` `OWNER_CHARGE` `OWNER_EXPENSE` `OWNER_UTILITY` `ADJUSTMENT` |
+| `OwnerStatementLineKind` | `RENT_COLLECTED` `MANAGEMENT_FEE` `FEE_VAT` `OWNER_CHARGE` `OWNER_EXPENSE` `OWNER_UTILITY` `ADJUSTMENT` `STAY_REVENUE` `CHANNEL_COMMISSION` |
 | `UtilityKind` | `INTERNET` `WATER_ELECTRICITY` `WATER` `ELECTRICITY` `GAS` `OTHER` |
 | `OccupancyStatus` | `TENTATIVE` `CONFIRMED` `CANCELLED` |
 | `AgencyRole` | `OWNER` `MANAGER` `AGENT` |
 | `PrincipalType` | `EMPLOYEE` `CLIENT` |
 | `MembershipStatus` | `INVITED` `ACTIVE` `DISABLED` |
-| `NotificationKind` | `LEAD_ASSIGNED` `TASK_ASSIGNED` `DEAL_ASSIGNED` `REQUEST_ASSIGNED` `LISTING_ASSIGNED` `MANDATE_ASSIGNED` `VIEWING_ASSIGNED` `VIEWING_CONFIRMED` `VIEWING_CANCELLED` `VIEWING_NO_SHOW` `DEAL_STAGE_CHANGED` `MANDATE_SIGNED` `DOCUMENT_SIGNED` `TASK_COMPLETED` `TASK_REMINDER` `TASK_OVERDUE` `MANDATE_ENDING` `MANDATE_EXPIRED` `VIEWING_SOON` `LEASE_ENDING` `LEASE_NOTICE_DEADLINE` `LEASE_MOVE_OUT_DUE` `RESERVATION_OPTION_EXPIRED` `RESERVATION_ARRIVAL` `RESERVATION_DEPARTURE` `CALENDAR_SYNC_FAILED` `CALENDAR_CONFLICT` `RENT_DUE_SOON` `RENT_OVERDUE` `LEAD_RECEIVED` `SALE_COMPROMIS` `SALE_COMPLETED` `SALE_CANCELLED` `LEASE_SIGNED` `LEASE_NOTICE_GIVEN` `LEASE_ENDED` `LEASE_RENEWED` `RESERVATION_CONFIRMED` `RESERVATION_CANCELLED` `STAY_REQUESTED` `RENT_PAID` `OWNER_STATEMENT_READY` `UTILITY_BILL_DUE` `REQUEST_MATCH` `OFFER_MADE` `OFFER_ACCEPTED` `OFFER_REJECTED` `OFFER_WITHDRAWN` `APPOINTMENT_INVITED` `APPOINTMENT_RESCHEDULED` `APPOINTMENT_CANCELLED` `APPOINTMENT_SOON` `CLIENT_FORM_SUBMITTED` `BOOKING_RECEIVED` `BOOKING_CANCELLED_BY_VISITOR` `BOOKING_RESCHEDULED_BY_VISITOR` |
+| `NotificationKind` | `LEAD_ASSIGNED` `TASK_ASSIGNED` `DEAL_ASSIGNED` `REQUEST_ASSIGNED` `LISTING_ASSIGNED` `MANDATE_ASSIGNED` `VIEWING_ASSIGNED` `VIEWING_CONFIRMED` `VIEWING_CANCELLED` `VIEWING_NO_SHOW` `DEAL_STAGE_CHANGED` `MANDATE_SIGNED` `DOCUMENT_SIGNED` `TASK_COMPLETED` `TASK_REMINDER` `TASK_OVERDUE` `MANDATE_ENDING` `MANDATE_EXPIRED` `VIEWING_SOON` `LEASE_ENDING` `LEASE_NOTICE_DEADLINE` `LEASE_MOVE_OUT_DUE` `RESERVATION_OPTION_EXPIRED` `RESERVATION_ARRIVAL` `RESERVATION_DEPARTURE` `CALENDAR_SYNC_FAILED` `CALENDAR_CONFLICT` `RENT_DUE_SOON` `RENT_OVERDUE` `LEAD_RECEIVED` `SALE_COMPROMIS` `SALE_COMPLETED` `SALE_CANCELLED` `LEASE_SIGNED` `LEASE_NOTICE_GIVEN` `LEASE_ENDED` `LEASE_RENEWED` `RESERVATION_CONFIRMED` `RESERVATION_CANCELLED` `STAY_REQUESTED` `RENT_PAID` `OWNER_STATEMENT_READY` `UTILITY_BILL_DUE` `REQUEST_MATCH` `OFFER_MADE` `OFFER_ACCEPTED` `OFFER_REJECTED` `OFFER_WITHDRAWN` `APPOINTMENT_INVITED` `APPOINTMENT_RESCHEDULED` `APPOINTMENT_CANCELLED` `APPOINTMENT_SOON` `CLIENT_FORM_SUBMITTED` `BOOKING_RECEIVED` `BOOKING_CANCELLED_BY_VISITOR` `BOOKING_RESCHEDULED_BY_VISITOR` `INVOICE_OVERDUE` `PROPERTY_SUBMITTED` `RENTAL_APPLICATION_RECEIVED` |
 | `ClientType` | `INDIVIDUAL` `COMPANY` |
 | `ClientRole` | `OWNER` `BUYER` `TENANT` `LANDLORD` `DEVELOPER` `INVESTOR` `PARTNER` |
 | `LegalForm` | `SARL` `SARL_AU` `SA` `SAS` `SNC` `SCS` `SCA` `SCI` `GIE` `COOPERATIVE` `ASSOCIATION` `AUTO_ENTREPRENEUR` `SUCCURSALE` `ETABLISSEMENT_PUBLIC` `OTHER` |
 | `Sex` | `MALE` `FEMALE` |
 | `MaritalStatus` | `MARRIED` `SINGLE` `OTHER` |
 | `ClientSource` | `WEBSITE` `AVITO` `MUBAWAB` `WHATSAPP` `WALK_IN` `INSTAGRAM` `REFERRAL` `OTHER` |
-| `ContactMessageSource` | `WEBSITE` `WHATSAPP` `EMAIL` `AVITO` `MUBAWAB` `BOOKING` `STAY_REQUEST` `OTHER` |
+| `ContactMessageSource` | `WEBSITE` `WHATSAPP` `EMAIL` `AVITO` `MUBAWAB` `BOOKING` `STAY_REQUEST` `OTHER` `PROPERTY_SUBMISSION` `RENTAL_APPLICATION` |
 | `ContactMessageStatus` | `NEW` `READ` `REPLIED` `ARCHIVED` |
 | `Language` | `FR` `AR` `EN` `ES` `ZH` |
 | `TranslationSource` | `AI` `MANUAL` |

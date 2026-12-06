@@ -10,7 +10,8 @@
     "homeLink": "Majestic Keys — 首页",
     "logoAlt": "Majestic Keys 标志",
     "language": "语言",
-    "changeLanguage": "切换语言"
+    "changeLanguage": "切换语言",
+    "breadcrumb": "面包屑导航"
   },
   "nav": {
     "openMenu": "打开菜单",
@@ -45,7 +46,9 @@
     "visit": "预约看房",
     "navigation": "导航",
     "support": "支持",
-    "details": "联系方式"
+    "details": "联系方式",
+    "whatsAppMessage": "您好，Majestic Keys，我想咨询一下。\n\nBonjour, je souhaite des informations.",
+    "areas": "服务区域"
   },
   "home": {
     "hero": {
@@ -186,6 +189,31 @@
       "step3Body": "从报价到签约，我们在每个环节维护您的利益。",
       "step4Title": "后续跟进",
       "step4Body": "交易完成之后，我们的个性化服务仍将持续。"
+    },
+    "faq": {
+      "title": "常见问题",
+      "items": [
+        {
+          "q": "你们的服务范围包括哪些城市？",
+          "a": "Majestic Keys 在盖尼特拉、迈赫迪耶和 Plage des Nations 提供购房、售房和租赁服务。"
+        },
+        {
+          "q": "如何预约看房？",
+          "a": "看房需与顾问预约。您可以在“预约”页面在线选择时间，也可以通过 WhatsApp 或电话联系我们。"
+        },
+        {
+          "q": "为什么不显示房源的具体地址？",
+          "a": "为保护业主隐私，地图仅显示房源所在区域。具体地址将在预约看房时提供。"
+        },
+        {
+          "q": "你们提供哪些类型的房产？",
+          "a": "别墅、公寓、住宅与复式、土地、商铺和办公室，可出售、出租或短租。"
+        },
+        {
+          "q": "我想出售或出租我的房产，该怎么做？",
+          "a": "请通过电话、WhatsApp 或联系表单联系我们，顾问将与您沟通您的计划及房产估价。"
+        }
+      ]
     }
   },
   "contact": {
@@ -234,11 +262,13 @@
       "title": "臻选房源",
       "subtitle": "独家甄选摩洛哥最具声望的房产，从现代别墅到历史庄园。",
       "metaTitle": "房源",
-      "metaTitlePaged": "房源 — 第 {page} 页",
+      "metaTitlePaged": "{title} — 第 {page} 页",
       "metaDescription": "浏览 Majestic Keys 臻选房源：摩洛哥各地在售及出租的别墅、公寓与非凡物业。",
       "resultCount": "{count, plural, =0 {暂无房源} other {共 # 套房源}} — 第 {page} 页，共 {totalPages} 页",
       "emptyTitle": "没有符合条件的房源",
-      "emptyBody": "试试放宽条件 —— 调整预算，或选择其他城市。"
+      "emptyBody": "试试放宽条件 —— 调整预算，或选择其他城市。",
+      "heading": "{hasCity, select, yes {{city}} other {}}{type, select, villa {别墅} appartment {公寓} house {住宅与复式} land {土地} commercial {商铺} business {办公室} other {房产}}{intent, select, sale {出售} rent {出租} shortlet {短租} other {}}",
+      "headingDescription": "{heading}：Majestic Keys（盖尼特拉房产中介）精选房源，持续更新。看房需预约。"
     },
     "toolbar": {
       "grid": "网格",
@@ -293,7 +323,10 @@
       "advisorName": "Zahri Mohammed",
       "downPayment": "首付比例（%）",
       "viewingRequestMessage": "您好，Majestic Keys：\n\n我对房源“{title}”（编号 {ref}）感兴趣，希望预约看房。\n\nBonjour, je suis intéressé(e) par ce bien (réf. {ref}) et souhaiterais organiser une visite.\n\n{url}",
-      "priceLabel": "价格"
+      "priceLabel": "价格",
+      "location": "位置",
+      "locationApproximate": "大致位置：房源位于图示区域内。具体地址将在预约看房时提供。",
+      "locationMapLabel": "房源所在区域地图：{place}"
     },
     "mortgage": {
       "title": "房贷计算器",
@@ -398,7 +431,11 @@
     "notFoundTitle": "页面不存在",
     "notFoundBody": "您查找的房源可能已售出、已出租或已下架。",
     "notFoundMetaTitle": "页面未找到",
-    "propertyNotFound": "房源未找到"
+    "propertyNotFound": "房源未找到",
+    "propertyGoneEyebrow": "房源已下架",
+    "propertyGoneTitle": "该房源已不可用",
+    "propertyGoneBody": "该房源可能已售出、已出租或已撤下。以下是我们的最新房源。",
+    "similarTitle": "最新房源"
   },
   "seo": {
     "title": "Majestic Keys | 盖尼特拉高端房地产经纪公司",
@@ -507,7 +544,7 @@
       "transactionType": "您希望",
       "categories": "房产类型",
       "cities": "城市",
-      "citiesPlaceholder": "盖尼特拉, 拉巴特",
+      "citiesPlaceholder": "盖尼特拉, 迈赫迪耶",
       "citiesHint": "多个城市请用逗号分隔。",
       "budgetMin": "最低预算（{currency}）",
       "budgetMax": "最高预算（{currency}）",
@@ -778,6 +815,93 @@
       "authorCityPlaceholder": "盖尼特拉的买家",
       "submit": "提交评价",
       "note": "您的评价经 {agency} 审阅后才会在网站上显示。"
+    }
+  },
+  "booking": {
+    "metaTitle": "预约",
+    "metaDescription": "在线预约 Majestic Keys 顾问：看房、估价或洽谈您的房产计划。",
+    "eyebrow": "预约",
+    "title": "在线预约",
+    "intro": "请选择适合您的时间，您将收到确认邮件。",
+    "unavailableTitle": "暂时无法在线预约",
+    "unavailableBody": "请直接联系我们，我们将与您商定时间。",
+    "whatsApp": "WhatsApp",
+    "errorTitle": "服务暂时不可用",
+    "errorBody": "无法加载可预约时间，请稍后重试。",
+    "retry": "重试",
+    "bookedTitle": "预约成功",
+    "bookedBody": "我们期待在 {when} 与您见面。确认邮件已发送，其中包含改期或取消的链接。",
+    "addToCalendar": "添加到日历",
+    "manage": "管理我的预约",
+    "chooseAgent": "您的顾问",
+    "chooseType": "预约类型",
+    "duration": "{minutes} 分钟",
+    "locationMode": {
+      "AGENCY": "在中介公司",
+      "VISITOR_ADDRESS": "在您的地址",
+      "PHONE": "电话",
+      "VIDEO": "视频"
+    },
+    "chooseDay": "选择日期",
+    "chooseTime": "选择时间",
+    "timeZoneNote": "显示时间为 {timeZone} 时间。",
+    "slotsError": "无法加载可预约时间。",
+    "noSlots": "未来 30 天内没有可预约时间，请直接联系我们。",
+    "yourDetails": "您的联系方式",
+    "firstName": "名",
+    "lastName": "姓",
+    "phone": "电话",
+    "email": "电子邮箱",
+    "emailHint": "确认邮件和管理链接将发送至此邮箱。",
+    "visitorAddress": "预约地址",
+    "notes": "留言（选填）",
+    "notesPlaceholder": "您感兴趣的房源、您的计划……",
+    "required": "此项为必填。",
+    "invalidPhone": "电话号码无效。",
+    "invalidEmail": "电子邮箱无效。",
+    "summary": "预约时间：{when}。",
+    "submit": "确认预约",
+    "submitting": "提交中……",
+    "submitErrorTitle": "操作失败",
+    "submitErrorBody": "出现错误，请重试或联系我们。",
+    "slotTaken": "该时间刚刚被预订，请选择其他时间。",
+    "rateLimited": "尝试次数过多，请一分钟后再试。",
+    "manageTitle": "您的预约",
+    "invalidTitle": "未找到预约",
+    "invalidBody": "此链接无效。如有疑问，请联系我们。",
+    "cancelledNotice": "此预约已取消。",
+    "when": "日期和时间",
+    "what": "事项",
+    "withWhom": "顾问",
+    "where": "地点",
+    "move": "改期",
+    "cancel": "取消预约",
+    "noLongerChangeable": "此预约已无法在线修改。",
+    "confirmMove": "确认新时间",
+    "moved": "预约已改期",
+    "back": "返回",
+    "cancelConfirm": "确定要取消此预约吗？",
+    "confirmCancel": "是的，取消",
+    "cancelledDone": "预约已取消"
+  },
+  "landing": {
+    "intent": "{intent, select, sale {出售} other {出租}}",
+    "title": "{city}房产{intent, select, sale {出售} other {出租}}",
+    "metaTitle": "{city}房产{intent, select, sale {出售} other {出租}}：别墅、公寓、住宅",
+    "metaDescription": "{city}{intent, select, sale {在售} other {出租}}房产：由盖尼特拉房产中介 Majestic Keys 精选的别墅、公寓、住宅与土地。看房需预约。",
+    "intentIntro": "以下是 Majestic Keys 目前在{city}{intent, select, sale {出售} other {出租}}的房源。每次看房均由顾问预约安排。",
+    "seeAll": "查看{city}全部{intent, select, sale {在售} other {出租}}房源",
+    "emptyTitle": "目前暂无上线房源",
+    "emptyBody": "我们在{city}的房源每周都有更新，部分房源不对外公开。欢迎联系我们了解最新情况。",
+    "latestTitle": "最新房源",
+    "otherTitle": "更多区域",
+    "link": "{city}{intent, select, sale {出售} other {出租}}",
+    "bookCta": "在线预约",
+    "contactCta": "联系我们",
+    "cities": {
+      "kenitra": "盖尼特拉（Kénitra）是加尔卜地区的中心城市，位于塞布河畔，在拉巴特以北约四十公里。城市通过高速公路和 Al Boraq 高速列车与首都相连，成熟的住宅区与新建项目并存，吸引着家庭、上班族和投资者。",
+      "mehdia": "迈赫迪耶（Mehdia）是塞布河入海口的海滨小镇，距盖尼特拉仅数公里。绵长的海滩、历史悠久的城堡以及邻近的西迪布加巴湖，使其成为安静自住和度假置业的热门之选。",
+      "plage-des-nations": "Plage des Nations 位于大西洋沿岸的西迪布克纳德尔，在塞拉与盖尼特拉之间，是一处以海滩和高尔夫球场为中心的海滨住宅区。这里的公寓和别墅适合希望临海而居、又靠近拉巴特的人士。"
     }
   }
 }

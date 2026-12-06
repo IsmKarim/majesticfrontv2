@@ -10,7 +10,8 @@
     "homeLink": "Majestic Keys - Home",
     "logoAlt": "Majestic Keys logo",
     "language": "Language",
-    "changeLanguage": "Change language"
+    "changeLanguage": "Change language",
+    "breadcrumb": "Breadcrumb"
   },
   "nav": {
     "openMenu": "Open menu",
@@ -45,7 +46,9 @@
     "visit": "Book a viewing",
     "navigation": "Navigation",
     "support": "Support",
-    "details": "Contact details"
+    "details": "Contact details",
+    "whatsAppMessage": "Hello Majestic Keys, I would like some information.",
+    "areas": "Our areas"
   },
   "home": {
     "hero": {
@@ -186,6 +189,31 @@
       "step3Body": "We defend your interests at every stage, from the offer through to the signature.",
       "step4Title": "Follow-up",
       "step4Body": "Personalised support continues well beyond the transaction itself."
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "items": [
+        {
+          "q": "Which areas do you cover?",
+          "a": "Majestic Keys works in Kénitra, Mehdia and Plage des Nations, for buying, selling and letting."
+        },
+        {
+          "q": "How do I arrange a viewing?",
+          "a": "Viewings are by appointment with an advisor. You can book a time online on the Appointment page, write to us on WhatsApp or call us."
+        },
+        {
+          "q": "Why is a property's exact address not shown?",
+          "a": "Out of discretion for owners, the map shows the area where the property is located. The exact address is shared when a viewing is arranged."
+        },
+        {
+          "q": "What types of property do you offer?",
+          "a": "Villas, apartments, houses and duplexes, land, commercial premises and offices, for sale, for rent and for holiday rental."
+        },
+        {
+          "q": "I want to sell or let my property. What should I do?",
+          "a": "Contact us by phone, WhatsApp or the contact form: an advisor will discuss your project and the valuation of your property with you."
+        }
+      ]
     }
   },
   "contact": {
@@ -234,11 +262,13 @@
       "title": "Curated listings",
       "subtitle": "An exclusive selection of the kingdom's most prestigious properties, from contemporary villas to historic estates.",
       "metaTitle": "Properties",
-      "metaTitlePaged": "Properties - page {page}",
+      "metaTitlePaged": "{title} - page {page}",
       "metaDescription": "Browse the Majestic Keys selection: villas, apartments and exceptional properties for sale and to rent across Morocco.",
       "resultCount": "{count, plural, =0 {No listings} one {# listing} other {# listings}} - page {page} of {totalPages}",
       "emptyTitle": "No properties match your search",
-      "emptyBody": "Try widening your criteria - a broader budget, or a different city."
+      "emptyBody": "Try widening your criteria - a broader budget, or a different city.",
+      "heading": "{type, select, villa {Villas} appartment {Apartments} house {Houses and duplexes} land {Land} commercial {Commercial premises} business {Offices} other {Properties}}{intent, select, sale { for sale} rent { for rent} shortlet { for holiday rental} other {}}{hasCity, select, yes { in {city}} other {}}",
+      "headingDescription": "{heading}: the Majestic Keys selection, a real estate agency in Kénitra, updated continuously. Viewings by appointment."
     },
     "toolbar": {
       "grid": "Grid",
@@ -293,7 +323,10 @@
       "advisorName": "Zahri Mohammed",
       "downPayment": "Down payment (%)",
       "viewingRequestMessage": "Hello Majestic Keys,\n\nI am interested in the property \"{title}\" (ref. {ref}) and would like to arrange a viewing.\n\n{url}",
-      "priceLabel": "Price"
+      "priceLabel": "Price",
+      "location": "Location",
+      "locationApproximate": "Approximate location: the property lies within the area shown. The exact address is shared when a viewing is arranged.",
+      "locationMapLabel": "Map of the area where the property is located: {place}"
     },
     "mortgage": {
       "title": "Mortgage simulator",
@@ -398,7 +431,11 @@
     "notFoundTitle": "This page doesn't exist",
     "notFoundBody": "The property you are looking for may have been sold, let, or withdrawn from our selection.",
     "notFoundMetaTitle": "Page not found",
-    "propertyNotFound": "Property not found"
+    "propertyNotFound": "Property not found",
+    "propertyGoneEyebrow": "Property unavailable",
+    "propertyGoneTitle": "This property is no longer available",
+    "propertyGoneBody": "It may have been sold, let or withdrawn. Here are our latest properties.",
+    "similarTitle": "Our latest properties"
   },
   "seo": {
     "title": "Majestic Keys | Luxury Real Estate Agency in Kénitra",
@@ -506,7 +543,7 @@
       "transactionType": "You would like to",
       "categories": "Property type",
       "cities": "Cities",
-      "citiesPlaceholder": "Kénitra, Rabat",
+      "citiesPlaceholder": "Kénitra, Mehdia",
       "citiesHint": "Separate several cities with commas.",
       "budgetMin": "Minimum budget ({currency})",
       "budgetMax": "Maximum budget ({currency})",
@@ -777,6 +814,93 @@
       "authorCityPlaceholder": "Buyer in Kénitra",
       "submit": "Send my review",
       "note": "Your review is read by {agency} before it appears on the website."
+    }
+  },
+  "booking": {
+    "metaTitle": "Book an appointment",
+    "metaDescription": "Book an appointment online with a Majestic Keys advisor: a viewing, a valuation or a conversation about your property project.",
+    "eyebrow": "Appointment",
+    "title": "Book an appointment",
+    "intro": "Pick the time that suits you. You will receive a confirmation by email.",
+    "unavailableTitle": "Online booking is not available at the moment",
+    "unavailableBody": "Contact us directly and we will arrange a time together.",
+    "whatsApp": "WhatsApp",
+    "errorTitle": "Service temporarily unavailable",
+    "errorBody": "We could not load the available times. Please try again in a moment.",
+    "retry": "Try again",
+    "bookedTitle": "Your appointment is booked",
+    "bookedBody": "We look forward to seeing you on {when}. A confirmation email is on its way, with a link to move or cancel it.",
+    "addToCalendar": "Add to my calendar",
+    "manage": "Manage my appointment",
+    "chooseAgent": "Your advisor",
+    "chooseType": "Type of appointment",
+    "duration": "{minutes} min",
+    "locationMode": {
+      "AGENCY": "At the agency",
+      "VISITOR_ADDRESS": "At your address",
+      "PHONE": "By phone",
+      "VIDEO": "By video"
+    },
+    "chooseDay": "Choose a day",
+    "chooseTime": "Choose a time",
+    "timeZoneNote": "Times shown in {timeZone} time.",
+    "slotsError": "We could not load the available times.",
+    "noSlots": "No times available in the next 30 days. Please contact us directly.",
+    "yourDetails": "Your details",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "phone": "Phone",
+    "email": "Email",
+    "emailHint": "The confirmation and the manage link are sent here.",
+    "visitorAddress": "Address for the appointment",
+    "notes": "Message (optional)",
+    "notesPlaceholder": "The property you are interested in, your project…",
+    "required": "This field is required.",
+    "invalidPhone": "Invalid phone number.",
+    "invalidEmail": "Invalid email address.",
+    "summary": "Appointment on {when}.",
+    "submit": "Confirm the appointment",
+    "submitting": "Sending…",
+    "submitErrorTitle": "That did not work",
+    "submitErrorBody": "Something went wrong. Try again or contact us.",
+    "slotTaken": "That time has just been taken. Please choose another.",
+    "rateLimited": "Too many attempts. Wait a minute before trying again.",
+    "manageTitle": "Your appointment",
+    "invalidTitle": "Appointment not found",
+    "invalidBody": "This link is not valid. Contact us if you think this is a mistake.",
+    "cancelledNotice": "This appointment has been cancelled.",
+    "when": "Date and time",
+    "what": "Purpose",
+    "withWhom": "With",
+    "where": "Location",
+    "move": "Reschedule",
+    "cancel": "Cancel the appointment",
+    "noLongerChangeable": "This appointment can no longer be changed online.",
+    "confirmMove": "Confirm the new time",
+    "moved": "Appointment rescheduled",
+    "back": "Back",
+    "cancelConfirm": "Are you sure you want to cancel this appointment?",
+    "confirmCancel": "Yes, cancel",
+    "cancelledDone": "Appointment cancelled"
+  },
+  "landing": {
+    "intent": "{intent, select, sale {For sale} other {For rent}}",
+    "title": "Property {intent, select, sale {for sale} other {for rent}} in {city}",
+    "metaTitle": "Property {intent, select, sale {for sale} other {for rent}} in {city}: villas, apartments, houses",
+    "metaDescription": "Property {intent, select, sale {for sale} other {for rent}} in {city}: villas, apartments, houses and land selected by Majestic Keys, a real estate agency in Kénitra. Viewings by appointment.",
+    "intentIntro": "Below are the properties Majestic Keys currently has {intent, select, sale {for sale} other {for rent}} in {city}. Every viewing is arranged by appointment with an advisor.",
+    "seeAll": "See all properties {intent, select, sale {for sale} other {for rent}} in {city}",
+    "emptyTitle": "No properties online at the moment",
+    "emptyBody": "Our portfolio in {city} changes every week and some properties are not published. Contact us to find out what is available.",
+    "latestTitle": "Our latest properties",
+    "otherTitle": "Explore also",
+    "link": "{intent, select, sale {For sale} other {For rent}} in {city}",
+    "bookCta": "Book an appointment",
+    "contactCta": "Contact us",
+    "cities": {
+      "kenitra": "The capital of the Gharb, Kénitra lies on the Sebou river about forty kilometres north of Rabat. Linked to the capital by motorway and by the Al Boraq high-speed train, the city draws families, professionals and investors, with established residential districts alongside recent developments.",
+      "mehdia": "A seaside resort at the mouth of the Sebou, Mehdia is a few kilometres from Kénitra. Its long beach, its historic kasbah and the nearby Sidi Boughaba lake make it a sought-after address, for a quiet main home as much as for a holiday house.",
+      "plage-des-nations": "On the Atlantic coast at Sidi Bouknadel, between Salé and Kénitra, Plage des Nations is a residential seaside resort built around its beach and its golf course. Its apartments and villas appeal to those looking for a seafront setting close to Rabat."
     }
   }
 }
