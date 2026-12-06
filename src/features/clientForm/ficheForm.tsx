@@ -1,52 +1,31 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
-import {
-    Alert,
-    Box,
-    Button,
-    Field,
-    Flex,
-    Input,
-    SimpleGrid,
-    Stack,
-    Text,
-    Textarea,
-    Wrap,
-} from "@chakra-ui/react";
-import { Controller, useFieldArray, useForm, useWatch, type FieldPath } from "react-hook-form";
-import { useLocale, useTranslations } from "next-intl";
+import { Box, Field, Input, SimpleGrid, Stack, Textarea, Wrap } from "@chakra-ui/react";
+import { Controller, FormProvider, useForm, useWatch, type FieldPath } from "react-hook-form";
+import { useTranslations } from "next-intl";
 
 import FormSelect from "@/components/ui/formSelect";
-import Iconify from "@/components/ui/iconify";
-import { PublicApiError, submitClientForm } from "@/services/catalogue.browser";
+import { submitClientForm } from "@/services/catalogue.browser";
 import type {
     CatalogueAmenity,
     CatalogueCategory,
     CatalogueTransactionType,
-    FicheClientField,
-    FicheClientFields,
     FicheFormResponse,
     FicheRequestFields,
     FicheSubmission,
     RequestTimeframe,
 } from "@/types/catalogue.type";
+import ClientFields, { clientAnswers, clientDefaults, clientErrorPath, type ClientValues } from "./clientFields";
 import {
     AMENITY_MESSAGE_KEY,
     CATEGORIES,
-    COUNTRIES,
-    LEGAL_FORMS,
-    MARITAL_STATUSES,
-    SEXES,
     TIMEFRAMES,
     TRANSACTION_MESSAGE_KEY,
     TRANSACTION_TYPES,
 } from "./clientForm.options";
+import { AMOUNT as NUMERIC, Chip, FormFooter, INTEGER, Section, submitErrorMessage, todayIso } from "./formParts";
 
 // ── Form state ───────────────────────────────────────────────────────────────
-
-/** Every text field as a string ("" = not given); phones as a list for useFieldArray. */
-type ClientValues = Record<Exclude<FicheClientField, "phone">, string> & { phone: { value: string }[] };
 
 interface RequestValues {
     transactionType: CatalogueTransactionType | "";
@@ -70,37 +49,10 @@ interface FormValues {
     request: RequestValues;
 }
 
-/** Validator limits, from the backend's CreateClientDto. */
-const MAX_LENGTH: Partial<Record<FicheClientField, number>> = {
-    firstName: 80, lastName: 80, job: 120, cin: 20, companyName: 160, tradeName: 160,
-    ice: 20, rc: 30, rcCity: 80, taxId: 30, website: 200, addressLine: 200, addressCity: 80, postalCode: 20,
-};
-
-const SELECT_FIELDS = new Set<FicheClientField>(["sex", "maritalStatus", "legalForm", "country"]);
-
-/** Groups the fields the API lists into sections, keeping its order inside each. */
-const SECTIONS: { key: string; fields: FicheClientField[] }[] = [
-    { key: "sectionIdentity", fields: ["firstName", "lastName", "sex", "maritalStatus", "job", "cin"] },
-    { key: "sectionCompany", fields: ["companyName", "tradeName", "legalForm", "ice", "rc", "rcCity", "taxId", "website"] },
-    { key: "sectionContact", fields: ["phone", "email"] },
-    { key: "sectionAddress", fields: ["addressLine", "addressCity", "postalCode", "country"] },
-];
-
-const NUMERIC = /^\d+(\.\d{1,2})?$/;
-const INTEGER = /^\d+$/;
-
 function initialValues(data: FicheFormResponse): FormValues {
-    const client = {} as ClientValues;
-    for (const field of data.form.fields) {
-        if (field === "phone") continue;
-        client[field] = (data.client[field] as string | null | undefined) ?? "";
-    }
-    const phones = data.client.phone?.filter(Boolean) ?? [];
-    client.phone = (phones.length ? phones : [""]).map((value) => ({ value }));
-
     const r = data.request ?? {};
     return {
-        client,
+        client: clientDefaults(data.form.fields, data.client),
         request: {
             transactionType: r.transactionType ?? "",
             categories: r.categories ?? [],
@@ -120,23 +72,9 @@ function initialValues(data: FicheFormResponse): FormValues {
     };
 }
 
-/**
- * Only what the client actually gave. An empty field is left out rather than
- * sent as "" — the API would refuse a blank name, and must not overwrite a
- * value on file with nothing.
- */
+/** Only what the client actually gave — see clientAnswers. */
 function toSubmission(values: FormValues, data: FicheFormResponse): FicheSubmission {
-    const client: FicheClientFields = {};
-    for (const field of data.form.fields) {
-        if (field === "phone") {
-            const phones = values.client.phone.map((p) => p.value.trim()).filter(Boolean);
-            if (phones.length) client.phone = phones;
-            continue;
-        }
-        const value = values.client[field].trim();
-        if (value) (client as Record<string, string>)[field] = field === "country" ? value.toUpperCase() : value;
-    }
-
+    const client = clientAnswers(data.form.fields, values.client);
     if (!data.form.includeRequest) return { client };
 
     const r = values.request;
@@ -157,46 +95,6 @@ function toSubmission(values: FormValues, data: FicheFormResponse): FicheSubmiss
     return { client, request };
 }
 
-// ── Small pieces ─────────────────────────────────────────────────────────────
-
-/** A toggle used for single and multiple choices alike — large enough to tap. */
-function Chip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
-    return (
-        <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            borderRadius="full"
-            onClick={onClick}
-            aria-pressed={selected}
-            borderColor={selected ? "secondary.500" : "whiteAlpha.300"}
-            bg={selected ? "secondary.500" : "transparent"}
-            color={selected ? "brand.900" : "whiteAlpha.900"}
-            _hover={{ borderColor: "secondary.400" }}
-        >
-            {children}
-        </Button>
-    );
-}
-
-function Section({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
-    return (
-        <Stack gap={5} pt={2}>
-            <Box borderBottom="1px solid" borderColor="whiteAlpha.200" pb={2}>
-                <Text fontSize="sm" color="secondary.500" textTransform="uppercase" letterSpacing="wide" fontWeight="600">
-                    {title}
-                </Text>
-                {intro && (
-                    <Text fontSize="sm" color="whiteAlpha.700" mt={1}>
-                        {intro}
-                    </Text>
-                )}
-            </Box>
-            {children}
-        </Stack>
-    );
-}
-
 // ── The form ─────────────────────────────────────────────────────────────────
 
 export default function FicheForm({
@@ -211,12 +109,11 @@ export default function FicheForm({
     const t = useTranslations("clientForm");
     const tTx = useTranslations("transactionTypes");
     const tFeat = useTranslations("properties.features");
-    const locale = useLocale();
 
     const { fields: shown, clientType, includeRequest } = data.form;
-    const isCompany = clientType === "COMPANY";
     const currency = data.request?.currency ?? data.agency.defaultCurrency;
 
+    const methods = useForm<FormValues>({ defaultValues: initialValues(data), mode: "onBlur" });
     const {
         register,
         control,
@@ -224,62 +121,21 @@ export default function FicheForm({
         setError,
         clearErrors,
         formState: { errors, isSubmitting },
-    } = useForm<FormValues>({ defaultValues: initialValues(data), mode: "onBlur" });
-    const phones = useFieldArray({ control, name: "client.phone" });
+    } = methods;
     const when = useWatch({ control, name: "request.when" });
-    const country = useWatch({ control, name: "client.country" });
-
-    const countryNames = useMemo(() => {
-        try {
-            return new Intl.DisplayNames([locale], { type: "region" });
-        } catch {
-            return null;
-        }
-    }, [locale]);
-    const countryOptions = useMemo(() => {
-        const codes: string[] = [...COUNTRIES];
-        if (country && !codes.includes(country.toUpperCase())) codes.push(country.toUpperCase());
-        return codes;
-    }, [country]);
 
     const required = (message = t("errors.required")) => ({ required: message });
 
-    /** Client-side checks mirror the API's, so most mistakes never reach it. */
-    function rulesFor(field: FicheClientField) {
-        const max = MAX_LENGTH[field];
-        return {
-            ...(max ? { maxLength: { value: max, message: t("errors.tooLong", { max }) } } : {}),
-            ...(!isCompany && (field === "firstName" || field === "lastName") ? required() : {}),
-            ...(isCompany && field === "companyName" ? required() : {}),
-            ...(field === "email"
-                ? { pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: t("errors.emailInvalid") } }
-                : {}),
-            ...(field === "website"
-                ? { pattern: { value: /^(https?:\/\/)?[^\s.]+\.[^\s]{2,}$/i, message: t("errors.websiteInvalid") } }
-                : {}),
-        };
-    }
-
-    /** Puts the API's 422 reasons on the fields they name; true when any matched. */
-    function showServerErrors(details: Record<string, unknown> | undefined): boolean {
-        if (!details) return false;
-        let matched = false;
+    /** Puts the API's 422 reasons on the fields they name. */
+    function showServerErrors(details: Record<string, unknown>) {
         for (const key of Object.keys(details)) {
             // Coherence checks key a client field bare (`firstName`), the body
             // parser prefixed (`client.firstName`, `client.phone.0`).
-            const [head, name] = key.startsWith("request.")
-                ? ["request", key.split(".")[1]]
-                : ["client", key.replace(/^client\./, "").split(".")[0]];
-            const path =
-                head === "client" && name === "phone"
-                    ? "client.phone.0.value"
-                    : head === "request" && (name === "targetDate" || name === "timeframe")
-                        ? `request.${name}`
-                        : `${head}.${name}`;
+            const path = key.startsWith("request.")
+                ? `request.${key.split(".")[1]}`
+                : clientErrorPath("client", key.replace(/^client\./, ""));
             setError(path as FieldPath<FormValues>, { type: "server", message: t("errors.checkAnswer") });
-            matched = true;
         }
-        return matched;
     }
 
     const onSubmit = handleSubmit(async (values) => {
@@ -288,144 +144,17 @@ export default function FicheForm({
             await submitClientForm(token, toSubmission(values, data));
             onSubmitted();
         } catch (error) {
-            if (error instanceof PublicApiError && error.status === 422) {
-                showServerErrors(error.details);
-                setError("root", { message: t("errors.submitInvalid") });
-            } else if (error instanceof PublicApiError && error.status === 429) {
-                setError("root", { message: t("errors.rateLimited") });
-            } else if (error instanceof PublicApiError && error.status === 410) {
-                setError("root", { message: t("errors.linkClosed") });
-            } else {
-                setError("root", { message: t("errors.submitFailed") });
-            }
+            setError("root", { message: submitErrorMessage(error, t, showServerErrors) });
         }
     });
-
-    function clientInput(field: Exclude<FicheClientField, "phone">) {
-        const error = errors.client?.[field]?.message;
-        const isRequired =
-            (!isCompany && (field === "firstName" || field === "lastName")) || (isCompany && field === "companyName");
-
-        let input: ReactNode;
-        if (SELECT_FIELDS.has(field)) {
-            const options: { value: string; label: string }[] =
-                field === "sex"
-                    ? SEXES.map((v) => ({ value: v, label: t(`sex.${v}`) }))
-                    : field === "maritalStatus"
-                        ? MARITAL_STATUSES.map((v) => ({ value: v, label: t(`maritalStatus.${v}`) }))
-                        : field === "legalForm"
-                            ? LEGAL_FORMS.map((v) => ({ value: v, label: t(`legalForm.${v}`) }))
-                            : countryOptions.map((v) => ({ value: v, label: countryNames?.of(v) ?? v }));
-            input = (
-                <Controller
-                    control={control}
-                    name={`client.${field}`}
-                    render={({ field: f }) => (
-                        <FormSelect
-                            name={f.name}
-                            value={f.value}
-                            onChange={f.onChange}
-                            onBlur={f.onBlur}
-                            options={options}
-                            placeholder={t("choose")}
-                            invalid={!!error}
-                        />
-                    )}
-                />
-            );
-        } else {
-            input = (
-                <Input
-                    {...register(`client.${field}`, rulesFor(field))}
-                    type={field === "email" ? "email" : field === "website" ? "url" : "text"}
-                    autoComplete={AUTOCOMPLETE[field]}
-                    maxLength={MAX_LENGTH[field]}
-                />
-            );
-        }
-
-        return (
-            <Field.Root key={field} invalid={!!error} required={isRequired}>
-                <Field.Label>
-                    {t(`fields.${field}`)}
-                    <Field.RequiredIndicator />
-                </Field.Label>
-                {input}
-                {HINTED.has(field) && !error && <Field.HelperText>{t(`hints.${field}`)}</Field.HelperText>}
-                <Field.ErrorText>{error}</Field.ErrorText>
-            </Field.Root>
-        );
-    }
-
-    function phoneInputs() {
-        return (
-            <Field.Root key="phone" invalid={!!errors.client?.phone} required>
-                <Field.Label>
-                    {t("fields.phone")}
-                    <Field.RequiredIndicator />
-                </Field.Label>
-                <Stack gap={2} w="full">
-                    {phones.fields.map((item, index) => (
-                        <Flex key={item.id} gap={2}>
-                            <Input
-                                type="tel"
-                                autoComplete={index === 0 ? "tel" : "off"}
-                                placeholder="+212 6 12 34 56 78"
-                                {...register(`client.phone.${index}.value`, {
-                                    ...(index === 0 ? required(t("errors.phoneRequired")) : {}),
-                                    pattern: { value: /^[0-9+\s\-().]{6,30}$/, message: t("errors.phoneInvalid") },
-                                })}
-                            />
-                            {phones.fields.length > 1 && (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    color="whiteAlpha.700"
-                                    aria-label={t("removePhone")}
-                                    onClick={() => phones.remove(index)}
-                                >
-                                    <Iconify icon="mdi:close" w="18px" h="18px" />
-                                </Button>
-                            )}
-                        </Flex>
-                    ))}
-                </Stack>
-                {phones.fields.length < 4 && (
-                    <Button
-                        type="button"
-                        variant="plain"
-                        size="sm"
-                        color="secondary.400"
-                        px={0}
-                        onClick={() => phones.append({ value: "" })}
-                    >
-                        <Iconify icon="mdi:plus" w="16px" h="16px" />
-                        {t("addPhone")}
-                    </Button>
-                )}
-                <Field.ErrorText>
-                    {errors.client?.phone?.find?.((p) => p?.value)?.value?.message ?? errors.client?.phone?.message}
-                </Field.ErrorText>
-            </Field.Root>
-        );
-    }
 
     const req = errors.request;
 
     return (
+        <FormProvider {...methods}>
         <form onSubmit={onSubmit} noValidate>
             <Stack gap={10}>
-                {SECTIONS.map((section) => {
-                    const fields = section.fields.filter((f) => shown.includes(f));
-                    if (!fields.length) return null;
-                    return (
-                        <Section key={section.key} title={t(section.key)}>
-                            <SimpleGrid columns={{ base: 1, md: 2 }} gap={5}>
-                                {fields.map((f) => (f === "phone" ? phoneInputs() : clientInput(f)))}
-                            </SimpleGrid>
-                        </Section>
-                    );
-                })}
+                <ClientFields prefix="client" fields={shown} clientType={clientType} />
 
                 {includeRequest && (
                     <Section title={t("sectionRequest")} intro={t("requestIntro")}>
@@ -615,7 +344,7 @@ export default function FicheForm({
                                     // The browser's own picker: ask for its dark theme so the
                                     // calendar icon and pop-up match the page.
                                     css={{ colorScheme: "dark" }}
-                                    min={new Date().toISOString().slice(0, 10)}
+                                    min={todayIso()}
                                     {...register("request.targetDate", { validate: (v) => (when !== "date" || v ? true : t("errors.required")) })}
                                 />
                             )}
@@ -635,50 +364,14 @@ export default function FicheForm({
                     </Section>
                 )}
 
-                {errors.root?.message && (
-                    <Alert.Root status="error">
-                        <Alert.Indicator />
-                        <Alert.Title>{errors.root.message}</Alert.Title>
-                    </Alert.Root>
-                )}
-
-                <Box>
-                    <Button
-                        type="submit"
-                        loading={isSubmitting}
-                        loadingText={t("submitting")}
-                        w={{ base: "full", md: "auto" }}
-                        px={10}
-                        bg="secondary.500"
-                        color="brand.900"
-                        fontWeight="bold"
-                        textTransform="uppercase"
-                        letterSpacing="widest"
-                        borderRadius="0"
-                        _hover={{ bg: "white" }}
-                    >
-                        {t("submit")}
-                    </Button>
-                    <Text fontSize="xs" color="whiteAlpha.600" mt={3}>
-                        {t("privacyNote", { agency: data.agency.name })}
-                    </Text>
-                </Box>
+                <FormFooter
+                    error={errors.root?.message}
+                    submitting={isSubmitting}
+                    submitLabel={t("submit")}
+                    note={t("privacyNote", { agency: data.agency.name })}
+                />
             </Stack>
         </form>
+        </FormProvider>
     );
 }
-
-const AUTOCOMPLETE: Partial<Record<FicheClientField, string>> = {
-    firstName: "given-name",
-    lastName: "family-name",
-    email: "email",
-    companyName: "organization",
-    website: "url",
-    addressLine: "street-address",
-    addressCity: "address-level2",
-    postalCode: "postal-code",
-    job: "organization-title",
-};
-
-/** Fields whose label alone is not enough — mostly Moroccan registry numbers. */
-const HINTED = new Set<FicheClientField>(["cin", "ice", "rc", "taxId"]);

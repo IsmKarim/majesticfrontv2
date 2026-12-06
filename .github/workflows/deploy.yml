@@ -1,0 +1,65 @@
+name: Deploy
+
+# Ships master to the production VPS once CI has passed on it. See
+# docs/DEPLOYMENT.md → "Automatic deploys".
+#
+# Its own workflow, not a job in ci.yml: CI cancels an older run on a newer
+# push, and a deploy cut off between the symlink flip and the health check
+# would leave the site half-switched. Deploys queue instead (below).
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
+  # The "Run workflow" button: deploys the head of the branch picked there.
+  # The prd environment only admits master, and the server refuses
+  # any commit that is not on origin/master.
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # A CI run that passed on a push to master — not a pull request whose
+    # head branch happens to be named master — or a manual run.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Holds the secrets, and is where "Required reviewers" can be switched on
+    # to make every deploy wait for an approval.
+    environment: prd
+
+    steps:
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Pinned host key: the runner refuses a server it does not know
+          # rather than trusting whatever answers on first contact.
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # The exact commit CI tested, not whatever master points at by now.
+      # The key on the server is restricted to this site's ci-deploy.sh, which
+      # reads this sha as its only input and streams the deploy's output back
+      # here. The user is the NovaHousing back office's: both apps share the
+      # server, and the key, not the user, decides which one is deployed.
+      - name: Deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 \
+            "novahousing@$DEPLOY_HOST" "$SHA"

@@ -128,14 +128,19 @@ falls back to `mockProperties` when `NEXT_PUBLIC_AGENCY_KEY` is unset.
 | Contact form | `POST /public/contact` (browser) |
 | Property page view | `POST /public/properties/:slug/view` (browser, once per tab session) |
 | Client form link `/fiche/{token}` | `GET` / `POST /public/client-forms/:token` (browser) |
+| Guest check-in ID scan | `POST /public/client-forms/:token/id-scan` (browser, multipart) |
 
 **Client form links.** The back office sends clients `{websiteUrl}/fiche/{token}`
 (`src/app/[locale]/fiche/[token]`), so the agency's `websiteUrl` in NovaHousing
 must be this site's origin. The page loads and submits entirely in the browser
 (the token is a credential, and the client's details must never enter the server
-cache) and is `noindex`. Only the `FICHE` kind is implemented; links of the other
-kinds (`MANDATE_DETAILS`, `VIEWING_FEEDBACK`, `OFFER`, `RENTAL_APPLICATION`,
-`GUEST_CHECKIN`) open a polite "contact your advisor" notice.
+cache) and is `noindex`. It renders by the form's kind
+(`src/features/clientForm/`): `FICHE`, `MANDATE_DETAILS`, `VIEWING_FEEDBACK`,
+`OFFER`, `RENTAL_APPLICATION`, `GUEST_CHECKIN` (with an optional ID scan per
+guest) and `REVIEW_REQUEST`. A kind the API adds later opens a polite "contact
+your advisor" notice until it is built here. A link whose subject moved on (a
+mandate signed, a stay cancelled, a deal closed) answers 410 and shows a
+"form closed" notice.
 
 Every read sends `?lang=` from the site locale (`fr` → `FR`, `en` → `EN`), so
 property titles and descriptions are served translated when the agency has a
@@ -170,6 +175,10 @@ Action or Route Handler. Without that, edits take up to `cacheLife('hours')`
 ---
 
 ## 3. Hosting
+
+**Production runs on the NovaHousing server under pm2 and nginx, deployed
+automatically from `master`: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).**
+The notes below are general.
 
 Any Node host works. **Do not** use `output: 'export'` — Cache Components, PPR
 streaming and the i18n proxy all require a running server.
@@ -231,8 +240,8 @@ locale resolution and redirects.
   `/og-image.jpg`, which is absent from `public/`. Nothing consumes it today
   (`layout.tsx` uses `/images/properties/riad.jpg`), so no link preview is
   currently broken — but add a real 1200×630 asset before relying on it.
-- **No CI, Dockerfile or `vercel.json`.** Minimum useful gate:
-  `npm ci && npm run typecheck && npm run lint && npm run build`.
+- **CI does not lint.** `.github/workflows/ci.yml` runs install, typecheck and
+  build; `npm run lint` is left out until the errors below are fixed.
 - **Pre-existing lint errors: 9**, all in untouched UI files
   (`glassSelect`, `glassSlider`, `reveal`, `switchInput`, `socialMediaBar`,
   `uncontrolledSelect`, `GalleryCarousel`) — mostly `no-explicit-any` plus two

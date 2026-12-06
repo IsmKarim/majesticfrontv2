@@ -7,17 +7,38 @@ import { useFormatter, useTranslations } from "next-intl";
 import Iconify from "@/components/ui/iconify";
 import { siteConfig } from "@/config/site";
 import { PublicApiError, openClientForm } from "@/services/catalogue.browser";
-import type { ClientFormResponse, FicheFormResponse } from "@/types/catalogue.type";
+import type { ClientFormKind, ClientFormResponse } from "@/types/catalogue.type";
 import FicheForm from "./ficheForm";
+import GuestCheckinForm from "./guestCheckinForm";
+import MandateDetailsForm from "./mandateDetailsForm";
+import OfferForm from "./offerForm";
+import RentalApplicationForm from "./rentalApplicationForm";
+import ReviewRequestForm from "./reviewRequestForm";
+import ViewingFeedbackForm from "./viewingFeedbackForm";
 
-/** Why a link cannot be filled. `closedStatus` comes from the API's 410 `details.status`. */
-type Problem = "invalid" | "expired" | "submitted" | "revoked" | "unavailable" | "unsupported";
+/**
+ * Why a link cannot be filled. A 410's `details.status` names a closed link
+ * (EXPIRED, SUBMITTED, REVOKED); any other 410 means what the form is about
+ * moved on — a mandate signed, a stay cancelled, a deal closed: "closed".
+ */
+type Problem = "invalid" | "expired" | "submitted" | "revoked" | "closed" | "unavailable" | "unsupported";
 
 type State =
     | { status: "loading" }
     | { status: "problem"; problem: Problem }
-    | { status: "ready"; data: FicheFormResponse }
-    | { status: "sent"; agency: string };
+    | { status: "ready"; data: ClientFormResponse }
+    | { status: "sent"; agency: string; kind: ClientFormKind };
+
+/** The kinds this site renders. A newer kind the API adds opens the "contact us" notice until it is built. */
+const SUPPORTED = new Set<string>([
+    "FICHE",
+    "MANDATE_DETAILS",
+    "VIEWING_FEEDBACK",
+    "OFFER",
+    "RENTAL_APPLICATION",
+    "GUEST_CHECKIN",
+    "REVIEW_REQUEST",
+]);
 
 const CLOSED: Record<string, Problem> = { EXPIRED: "expired", SUBMITTED: "submitted", REVOKED: "revoked" };
 
@@ -26,6 +47,7 @@ const ICONS: Record<Problem | "sent", string> = {
     expired: "mdi:clock-alert-outline",
     submitted: "mdi:check-circle-outline",
     revoked: "mdi:link-variant-off",
+    closed: "mdi:lock-outline",
     unavailable: "mdi:cloud-alert-outline",
     unsupported: "mdi:file-document-outline",
     sent: "mdi:check-circle-outline",
@@ -34,7 +56,7 @@ const ICONS: Record<Problem | "sent", string> = {
 function toProblem(error: unknown): Problem {
     if (!(error instanceof PublicApiError)) return "unavailable";
     if (error.status === 404) return "invalid";
-    if (error.status === 410) return CLOSED[String(error.details?.status)] ?? "expired";
+    if (error.status === 410) return CLOSED[String(error.details?.status)] ?? "closed";
     return "unavailable";
 }
 
@@ -69,8 +91,8 @@ export default function ClientFormPage({ token }: { token: string }) {
         openClientForm(token)
             .then((data: ClientFormResponse) => {
                 setState(
-                    data.form.kind === "FICHE"
-                        ? { status: "ready", data: data as FicheFormResponse }
+                    SUPPORTED.has(data.form.kind)
+                        ? { status: "ready", data }
                         : { status: "problem", problem: "unsupported" },
                 );
             })
@@ -122,28 +144,43 @@ export default function ClientFormPage({ token }: { token: string }) {
             />
         );
     } else if (state.status === "sent") {
-        body = <Notice icon={ICONS.sent} title={t("successTitle")} body={t("successBody", { agency: state.agency })} />;
+        body = (
+            <Notice
+                icon={ICONS.sent}
+                title={t("successTitle")}
+                body={state.kind === "FICHE" ? t("successBody", { agency: state.agency }) : t(`kinds.${state.kind}.success`, { agency: state.agency })}
+            />
+        );
     } else {
         const { data } = state;
-        const existing = !data.form.isNewClient;
+        const sent = () => setState({ status: "sent", agency: data.agency.name, kind: data.form.kind });
+        const intro =
+            data.form.kind === "FICHE"
+                ? t(data.form.isNewClient ? "introNew" : "introExisting", { agency: data.agency.name })
+                : t(`kinds.${data.form.kind}.intro`, { agency: data.agency.name });
         body = (
             <Stack gap={8}>
                 <Stack gap={2}>
-                    <Text color="whiteAlpha.900">
-                        {t(existing ? "introExisting" : "introNew", { agency: data.agency.name })}
-                    </Text>
+                    <Text color="whiteAlpha.900">{intro}</Text>
                     <Text fontSize="sm" color="whiteAlpha.600">
                         {t("expires", { date: format.dateTime(new Date(data.form.expiresAt), { dateStyle: "long" }) })}
                     </Text>
                 </Stack>
-                <FicheForm token={token} data={data} onSubmitted={() => setState({ status: "sent", agency: data.agency.name })} />
+                {renderForm(token, data, sent)}
             </Stack>
         );
     }
 
-    const agency = state.status === "ready" ? state.data.agency : null;
+    const data = state.status === "ready" ? state.data : null;
+    const agency = data?.agency ?? null;
+    const kind = data?.form.kind ?? (state.status === "sent" ? state.kind : "FICHE");
+    const eyebrow = kind === "FICHE" ? t("eyebrow") : t(`kinds.${kind}.eyebrow`);
     const title =
-        state.status === "ready" && !state.data.form.isNewClient ? t("titleExisting") : t("titleNew");
+        kind !== "FICHE"
+            ? t(`kinds.${kind}.title`)
+            : data?.form.kind === "FICHE" && !data.form.isNewClient
+                ? t("titleExisting")
+                : t("titleNew");
 
     return (
         <>
@@ -154,7 +191,7 @@ export default function ClientFormPage({ token }: { token: string }) {
                     </Flex>
                 )}
                 <Text color="secondary.500" fontSize="xs" textTransform="uppercase" letterSpacing="widest" fontWeight="600" mb={3}>
-                    {t("eyebrow")}
+                    {eyebrow}
                 </Text>
                 <Text as="h1" fontSize={{ base: "3xl", md: "4xl" }} fontWeight="600" color="white">
                     {title}
@@ -175,4 +212,24 @@ export default function ClientFormPage({ token }: { token: string }) {
             </Box>
         </>
     );
+}
+
+/** The form for the link's kind. */
+function renderForm(token: string, data: ClientFormResponse, onSubmitted: () => void): React.ReactNode {
+    switch (data.form.kind) {
+        case "FICHE":
+            return <FicheForm token={token} data={data as Extract<ClientFormResponse, { form: { kind: "FICHE" } }>} onSubmitted={onSubmitted} />;
+        case "MANDATE_DETAILS":
+            return <MandateDetailsForm token={token} data={data as Extract<ClientFormResponse, { form: { kind: "MANDATE_DETAILS" } }>} onSubmitted={onSubmitted} />;
+        case "VIEWING_FEEDBACK":
+            return <ViewingFeedbackForm token={token} data={data as Extract<ClientFormResponse, { form: { kind: "VIEWING_FEEDBACK" } }>} onSubmitted={onSubmitted} />;
+        case "OFFER":
+            return <OfferForm token={token} data={data as Extract<ClientFormResponse, { form: { kind: "OFFER" } }>} onSubmitted={onSubmitted} />;
+        case "RENTAL_APPLICATION":
+            return <RentalApplicationForm token={token} data={data as Extract<ClientFormResponse, { form: { kind: "RENTAL_APPLICATION" } }>} onSubmitted={onSubmitted} />;
+        case "GUEST_CHECKIN":
+            return <GuestCheckinForm token={token} data={data as Extract<ClientFormResponse, { form: { kind: "GUEST_CHECKIN" } }>} onSubmitted={onSubmitted} />;
+        case "REVIEW_REQUEST":
+            return <ReviewRequestForm token={token} data={data as Extract<ClientFormResponse, { form: { kind: "REVIEW_REQUEST" } }>} onSubmitted={onSubmitted} />;
+    }
 }

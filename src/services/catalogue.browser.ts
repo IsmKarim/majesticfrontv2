@@ -4,7 +4,8 @@ import type {
     CatalogueErrorEnvelope,
     CatalogueLanguage,
     ClientFormResponse,
-    FicheSubmission,
+    ClientFormSubmission,
+    GuestIdScanResult,
 } from "@/types/catalogue.type";
 
 /**
@@ -72,12 +73,39 @@ export function openClientForm(token: string): Promise<ClientFormResponse> {
     return request(`public/client-forms/${encodeURIComponent(token)}`, { cache: "no-store" });
 }
 
-/** Sends the client's answers back. Spends the link. */
-export async function submitClientForm(token: string, body: FicheSubmission): Promise<void> {
+/**
+ * Sends the client's answers back — the body is the form's kind's. Spends the
+ * link. 410 also when what the form is about moved on (a mandate signed, a
+ * stay cancelled, a deal closed).
+ */
+export async function submitClientForm(token: string, body: ClientFormSubmission): Promise<void> {
     await request(`public/client-forms/${encodeURIComponent(token)}`, {
         method: "POST",
         body: JSON.stringify(body),
     });
+}
+
+/**
+ * A GUEST_CHECKIN form only: reads a guest's ID document (`front`, and the
+ * `back` of a card that carries its MRZ there). JPEG, PNG or WebP, 8 MB each.
+ * Nothing is stored — the answer pre-fills a guest row the client checks.
+ * Rate limited per IP (10/min).
+ */
+export async function scanGuestId(token: string, front: File, back?: File): Promise<GuestIdScanResult> {
+    const body = new FormData();
+    body.append("front", front);
+    if (back) body.append("back", back);
+    // No Content-Type: the browser sets the multipart boundary itself.
+    const res = await fetch(url(`public/client-forms/${encodeURIComponent(token)}/id-scan`), {
+        method: "POST",
+        headers: { "X-Agency-Key": siteConfig.api.agencyKey },
+        body,
+    });
+    if (!res.ok) {
+        const err = (await res.json().catch(() => null)) as Partial<CatalogueErrorEnvelope> | null;
+        throw new PublicApiError(res.status, err?.message ?? `Request failed: ${res.status}`, err?.details);
+    }
+    return (await res.json()) as GuestIdScanResult;
 }
 
 /**

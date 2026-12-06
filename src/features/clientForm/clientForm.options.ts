@@ -1,4 +1,12 @@
-import type { CatalogueAmenity, CatalogueCategory, CatalogueTransactionType, RequestTimeframe } from "@/types/catalogue.type";
+import type {
+    CatalogueAmenity,
+    CatalogueCategory,
+    CatalogueTransactionType,
+    EmploymentStatus,
+    GuestIdType,
+    LegalStatus,
+    RequestTimeframe,
+} from "@/types/catalogue.type";
 
 /**
  * Enum values the fiche form offers. They mirror the backend's Prisma enums
@@ -54,3 +62,13 @@ export const COUNTRIES = [
     "MA", "FR", "CN", "ES", "BE", "NL", "DE", "IT", "GB", "CH", "PT", "US", "CA",
     "AE", "SA", "QA", "KW", "DZ", "TN", "EG", "SN", "CI", "HK", "TW", "SG", "JP", "KR", "RU", "TR", "SE", "NO", "DK", "IE", "LU", "AU",
 ] as const;
+
+// ── Other client-form kinds ──────────────────────────────────────────────────
+
+export const EMPLOYMENT_STATUSES: EmploymentStatus[] = [
+    "PERMANENT", "FIXED_TERM", "CIVIL_SERVANT", "SELF_EMPLOYED", "STUDENT", "RETIRED", "UNEMPLOYED", "OTHER",
+];
+
+export const GUEST_ID_TYPES: GuestIdType[] = ["CIN", "PASSPORT", "RESIDENCE_PERMIT", "OTHER"];
+
+export const LEGAL_STATUSES: LegalStatus[] = ["TITRE", "REQUISITION", "NON_TITRE"];

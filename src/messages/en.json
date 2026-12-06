@@ -413,7 +413,7 @@
     ]
   },
   "clientForm": {
-    "metaTitle": "Your client details",
+    "metaTitle": "Your form",
     "eyebrow": "Client details",
     "titleNew": "Tell us about yourself",
     "titleExisting": "Check your details",
@@ -539,7 +539,14 @@
       "submitInvalid": "Some answers need correcting — see the highlighted fields.",
       "rateLimited": "Too many attempts in a short time. Please wait a minute.",
       "linkClosed": "This link is no longer valid. Ask your advisor for a new one.",
-      "submitFailed": "Sending failed. Check your connection and try again."
+      "submitFailed": "Sending failed. Check your connection and try again.",
+      "consentRequired": "Please tick this box to send the form",
+      "conflict": "Something changed on our side while you were filling in the form. Please contact your advisor.",
+      "chooseOne": "Choose an answer",
+      "amountPositive": "Enter an amount above 0",
+      "dateInPast": "Choose today or a later date",
+      "between": "Between {min} and {max}",
+      "timeInvalid": "Enter a time such as 15:30"
     },
     "submit": "Send my details",
     "submitting": "Sending…",
@@ -552,13 +559,224 @@
       "expiredTitle": "This link has expired",
       "expiredBody": "For your security, links are only valid for a limited time. Ask your advisor for a new one.",
       "submittedTitle": "Already sent",
-      "submittedBody": "We have received your details — thank you! There is nothing more to do.",
+      "submittedBody": "We have already received your answers — thank you! There is nothing more to do.",
       "revokedTitle": "This link is no longer valid",
       "revokedBody": "You may have been sent a newer link. If not, contact your advisor.",
       "unavailableTitle": "The form could not be loaded",
       "unavailableBody": "Check your connection and try again in a moment.",
       "unsupportedTitle": "This form is not available online yet",
-      "unsupportedBody": "Please contact us directly — your advisor will complete it with you."
+      "unsupportedBody": "Please contact us directly — your advisor will complete it with you.",
+      "closedTitle": "This form is closed",
+      "closedBody": "What this form was about has changed since it was sent to you. Please contact your advisor."
+    },
+    "reference": "Ref. {ref}",
+    "consent": "I agree that {agency} keeps these details to handle this file, in line with Moroccan law 09-08 on the protection of personal data.",
+    "kinds": {
+      "MANDATE_DETAILS": {
+        "eyebrow": "Mandate",
+        "title": "Owner details",
+        "intro": "{agency} is preparing your mandate. Check and complete the details it will print: who the owners are and what you know of the title.",
+        "success": "{agency} has received the details. Your advisor will prepare the mandate for signature."
+      },
+      "VIEWING_FEEDBACK": {
+        "eyebrow": "Your visit",
+        "title": "What did you think?",
+        "intro": "{agency} would like to know what you thought of the property you visited. It only takes a minute.",
+        "success": "Thank you for your feedback. Your advisor will be in touch."
+      },
+      "OFFER": {
+        "eyebrow": "Make an offer",
+        "title": "Your offer",
+        "intro": "Make your offer to {agency}. Your advisor will review it with you before presenting it to the owner.",
+        "success": "{agency} has received your offer. Your advisor will contact you before presenting it to the owner."
+      },
+      "RENTAL_APPLICATION": {
+        "eyebrow": "Rental application",
+        "title": "Apply to rent",
+        "intro": "{agency} has invited you to apply for this rental. Tell us about your plans and your situation.",
+        "success": "{agency} has received your application. Your advisor will get back to you shortly."
+      },
+      "GUEST_CHECKIN": {
+        "eyebrow": "Check-in",
+        "title": "Prepare your arrival",
+        "intro": "Before your stay, {agency} needs the name and ID details of everyone staying. You can scan each ID document to fill them in.",
+        "success": "Thank you, everything is ready for your arrival. {agency} looks forward to welcoming you."
+      },
+      "REVIEW_REQUEST": {
+        "eyebrow": "Your opinion",
+        "title": "How did it go?",
+        "intro": "{agency} would love to hear about your experience. Your review will be shown on our website once it has been read.",
+        "success": "Thank you for your review! {agency} will publish it on the website shortly."
+      }
+    },
+    "mandate": {
+      "ref": "Mandate",
+      "transaction": "For",
+      "share": "{share}% share",
+      "roles": {
+        "OWNER": "Owner",
+        "REPRESENTATIVE": "Representative"
+      },
+      "sectionTitle": "The title",
+      "titleIntro": "What you know of the property's land registry status. Leave blank if you are not sure.",
+      "legalStatus": "Land registry status",
+      "legalStatuses": {
+        "TITRE": "Titled (titre foncier)",
+        "REQUISITION": "Registration in progress (réquisition)",
+        "NON_TITRE": "Not titled"
+      },
+      "titleDeedRef": "Title deed no. (titre foncier)",
+      "sectionOtherOwners": "Other owners",
+      "otherOwners": "Are there other co-owners or heirs not listed above?",
+      "otherOwnersPlaceholder": "Their names, their share, how to reach them… Your advisor will add them to the mandate.",
+      "submit": "Send the details"
+    },
+    "viewing": {
+      "visitedOn": "Visit on",
+      "section": "Your impressions",
+      "interest": "How interested are you in this property?",
+      "interests": {
+        "HIGH": "Very interested",
+        "MEDIUM": "Quite interested",
+        "LOW": "A little",
+        "NONE": "Not interested"
+      },
+      "price": "What do you think of the price?",
+      "prices": {
+        "GOOD_VALUE": "Good value",
+        "FAIR": "Fair",
+        "TOO_HIGH": "Too high"
+      },
+      "feedback": "Anything to add?",
+      "feedbackPlaceholder": "What you liked, what put you off, questions you still have…",
+      "submit": "Send my feedback"
+    },
+    "offer": {
+      "askingPrice": "Asking price",
+      "onRequest": "On request",
+      "section": "Your offer",
+      "sectionIntro": "Your offer does not commit you yet: your advisor will go over it with you before presenting it to the owner.",
+      "amount": "Amount offered ({currency})",
+      "validUntil": "Valid until",
+      "validUntilHint": "The last day the owner can accept it. Optional.",
+      "financing": "Financing",
+      "financings": {
+        "CASH": "Cash",
+        "LOAN": "Mortgage",
+        "MIXED": "Cash and mortgage"
+      },
+      "conditions": "Conditions",
+      "conditionsPlaceholder": "Subject to a loan, date of entry, furniture included…",
+      "submit": "Send my offer",
+      "note": "Your offer goes only to {agency}, who will contact you before passing it on."
+    },
+    "rental": {
+      "monthlyRent": "Rent per month",
+      "deposit": "Deposit",
+      "availableFrom": "Available from",
+      "sectionStay": "Your plans",
+      "moveInDate": "Move-in date",
+      "durationMonths": "Length of stay (months)",
+      "adults": "Adults",
+      "children": "Children",
+      "sectionSituation": "Your situation",
+      "situationIntro": "This helps the owner consider your application. Fill in what you are comfortable sharing.",
+      "employmentStatus": "Employment",
+      "employment": {
+        "PERMANENT": "Permanent contract",
+        "FIXED_TERM": "Fixed-term contract",
+        "CIVIL_SERVANT": "Civil servant",
+        "SELF_EMPLOYED": "Self-employed",
+        "STUDENT": "Student",
+        "RETIRED": "Retired",
+        "UNEMPLOYED": "Not working",
+        "OTHER": "Other"
+      },
+      "employer": "Employer",
+      "jobTitle": "Job title",
+      "monthlyIncome": "Net monthly income ({currency})",
+      "monthlyIncomeHint": "After tax, per month.",
+      "sectionGuarantor": "Guarantor",
+      "guarantorIntro": "Someone who would pay the rent if you could not.",
+      "hasGuarantor": "Do you have a guarantor?",
+      "guarantor_yes": "Yes",
+      "guarantor_no": "No",
+      "guarantorName": "Guarantor's full name",
+      "guarantorPhone": "Guarantor's phone",
+      "guarantorRelation": "Relationship to you",
+      "guarantorRelationPlaceholder": "Father, employer…",
+      "guarantorMonthlyIncome": "Guarantor's net monthly income ({currency})",
+      "sectionMessage": "Anything else",
+      "message": "A word for the owner",
+      "messagePlaceholder": "Who you are, why this property, questions…",
+      "submit": "Send my application"
+    },
+    "checkin": {
+      "dates": "Stay",
+      "party": "Guests",
+      "partyValue": "{adults, plural, one {# adult} other {# adults}}{children, plural, =0 {} one {, # child} other {, # children}}",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "fromTime": "from {time}",
+      "byTime": "by {time}",
+      "sectionGuests": "Who is staying",
+      "guestsIntro": "Everyone staying, you included — {count, plural, one {# person} other {up to # people}} for this booking.",
+      "guest": "Guest {n}",
+      "removeGuest": "Remove",
+      "addGuest": "Add a guest",
+      "fullName": "Full name (as on the ID)",
+      "birthDate": "Date of birth",
+      "idType": "ID document",
+      "idNumber": "Document number",
+      "nationality": "Nationality",
+      "idTypes": {
+        "CIN": "Moroccan ID card (CIN)",
+        "PASSPORT": "Passport",
+        "RESIDENCE_PERMIT": "Residence permit",
+        "OTHER": "Other"
+      },
+      "scan": "Scan an ID document",
+      "scanIntro": "Take a photo of the passport's photo page, or of both sides of an ID card. The photos are only read to fill in the fields and are not kept.",
+      "scanFront": "Front / photo page",
+      "scanBack": "Back (ID cards)",
+      "scanChoose": "Take or choose a photo",
+      "scanRead": "Read the document",
+      "scanReading": "Reading…",
+      "scanClose": "Close",
+      "scanDone": "Read. Please check the fields below.",
+      "scanNothing": "The document could not be read. Try a sharper photo, or fill in the fields by hand.",
+      "scanFailed": "The document could not be read right now. Fill in the fields by hand.",
+      "scanWrongType": "Use a JPEG, PNG or WebP photo.",
+      "scanTooBig": "This photo is too large (8 MB maximum).",
+      "scanWarnings": {
+        "MRZ_CHECK_FAILED": "Some characters may have been misread — check the number and dates.",
+        "AI_UNVERIFIED": "Read automatically without verification — check every field.",
+        "AI_FAILED": "Automatic reading failed — fill in the fields by hand.",
+        "NAME_MAY_BE_TRUNCATED": "The name may be cut short — check it.",
+        "EXPIRED": "This document appears to have expired.",
+        "NOT_AN_ID_DOCUMENT": "This does not look like an ID document.",
+        "NOTHING_READ": "Nothing could be read from this photo."
+      },
+      "sectionArrival": "Your arrival",
+      "expectedArrivalTime": "Expected arrival time",
+      "arrivalHint": "So someone is there to welcome you.",
+      "submit": "Send",
+      "note": "These details go only to {agency}, which must declare its guests to the authorities."
+    },
+    "review": {
+      "deal": "Your project",
+      "section": "Your review",
+      "rating": "Your rating",
+      "stars": "{count, plural, one {# star} other {# stars}}",
+      "body": "Your review",
+      "bodyPlaceholder": "How did your project go? What did you appreciate about our team?",
+      "length": "{count} / {max}",
+      "authorName": "Signed",
+      "authorNameHint": "The name shown with your review.",
+      "authorCity": "City or description",
+      "authorCityPlaceholder": "Buyer in Kénitra",
+      "submit": "Send my review",
+      "note": "Your review is read by {agency} before it appears on the website."
     }
   }
 }

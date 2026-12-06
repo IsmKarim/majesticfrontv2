@@ -414,7 +414,7 @@
     ]
   },
   "clientForm": {
-    "metaTitle": "客户信息表",
+    "metaTitle": "您的表单",
     "eyebrow": "客户信息表",
     "titleNew": "请介绍一下您自己",
     "titleExisting": "请核对您的信息",
@@ -540,7 +540,14 @@
       "submitInvalid": "部分内容需要修改，请查看标出的字段。",
       "rateLimited": "短时间内提交次数过多，请稍等一分钟。",
       "linkClosed": "此链接已失效，请向您的顾问索取新链接。",
-      "submitFailed": "提交失败，请检查网络连接后重试。"
+      "submitFailed": "提交失败，请检查网络连接后重试。",
+      "consentRequired": "请勾选此项以提交表单",
+      "conflict": "您填写期间我们这边的信息有所变动，请联系您的顾问。",
+      "chooseOne": "请选择一项",
+      "amountPositive": "请输入大于 0 的金额",
+      "dateInPast": "请选择今天或之后的日期",
+      "between": "介于 {min} 和 {max} 之间",
+      "timeInvalid": "请输入时间，例如 15:30"
     },
     "submit": "提交信息",
     "submitting": "提交中……",
@@ -553,13 +560,224 @@
       "expiredTitle": "链接已过期",
       "expiredBody": "为保障您的安全，链接仅在限定时间内有效。请向您的顾问索取新链接。",
       "submittedTitle": "信息已提交",
-      "submittedBody": "我们已收到您的信息，谢谢！无需再做任何操作。",
+      "submittedBody": "我们已收到您的回复，谢谢！您无需再做任何操作。",
       "revokedTitle": "链接已失效",
       "revokedBody": "您可能已收到一个更新的链接。如果没有，请联系您的顾问。",
       "unavailableTitle": "无法加载表单",
       "unavailableBody": "请检查网络连接，稍后再试。",
       "unsupportedTitle": "此表单暂不支持在线填写",
-      "unsupportedBody": "请直接联系我们，您的顾问会协助您完成。"
+      "unsupportedBody": "请直接联系我们，您的顾问会协助您完成。",
+      "closedTitle": "此表单已关闭",
+      "closedBody": "自链接发出后，相关事项已有变化。请联系您的顾问。"
+    },
+    "reference": "编号 {ref}",
+    "consent": "我同意 {agency} 依据摩洛哥第 09-08 号个人数据保护法保存上述信息，用于办理本事务。",
+    "kinds": {
+      "MANDATE_DETAILS": {
+        "eyebrow": "委托",
+        "title": "业主信息",
+        "intro": "{agency} 正在准备您的委托书。请核对并补充委托书上将列出的信息：各业主的身份以及您所了解的产权情况。",
+        "success": "{agency} 已收到信息。您的顾问将准备委托书供您签署。"
+      },
+      "VIEWING_FEEDBACK": {
+        "eyebrow": "您的看房",
+        "title": "您觉得怎么样？",
+        "intro": "{agency} 想了解您对所看房产的看法，只需一分钟。",
+        "success": "感谢您的反馈，您的顾问会与您联系。"
+      },
+      "OFFER": {
+        "eyebrow": "出价",
+        "title": "您的出价",
+        "intro": "向 {agency} 提交您的出价。您的顾问会先与您确认，再转交业主。",
+        "success": "{agency} 已收到您的出价。您的顾问会在转交业主前与您联系。"
+      },
+      "RENTAL_APPLICATION": {
+        "eyebrow": "租房申请",
+        "title": "申请租赁",
+        "intro": "{agency} 邀请您申请此房源。请介绍您的计划和个人情况。",
+        "success": "{agency} 已收到您的申请，您的顾问会尽快回复。"
+      },
+      "GUEST_CHECKIN": {
+        "eyebrow": "入住登记",
+        "title": "准备入住",
+        "intro": "入住前，{agency} 需要每位入住人的姓名和证件信息。您可以扫描证件自动填写。",
+        "success": "谢谢，入住准备已就绪。{agency} 期待您的到来。"
+      },
+      "REVIEW_REQUEST": {
+        "eyebrow": "您的评价",
+        "title": "体验如何？",
+        "intro": "{agency} 很想听听您的体验。您的评价经审阅后将展示在我们的网站上。",
+        "success": "感谢您的评价！{agency} 将很快在网站上发布。"
+      }
+    },
+    "mandate": {
+      "ref": "委托",
+      "transaction": "类型",
+      "share": "份额 {share}%",
+      "roles": {
+        "OWNER": "业主",
+        "REPRESENTATIVE": "代理人"
+      },
+      "sectionTitle": "产权",
+      "titleIntro": "您所了解的房产土地登记情况。如不确定可留空。",
+      "legalStatus": "土地登记状态",
+      "legalStatuses": {
+        "TITRE": "已有产权证（titre foncier）",
+        "REQUISITION": "登记办理中（réquisition）",
+        "NON_TITRE": "无产权证"
+      },
+      "titleDeedRef": "产权证编号",
+      "sectionOtherOwners": "其他业主",
+      "otherOwners": "是否有上面未列出的其他共有人或继承人？",
+      "otherOwnersPlaceholder": "姓名、份额、联系方式……您的顾问会将其加入委托书。",
+      "submit": "提交信息"
+    },
+    "viewing": {
+      "visitedOn": "看房时间",
+      "section": "您的印象",
+      "interest": "您对这套房产感兴趣吗？",
+      "interests": {
+        "HIGH": "非常感兴趣",
+        "MEDIUM": "比较感兴趣",
+        "LOW": "有一点",
+        "NONE": "不感兴趣"
+      },
+      "price": "您觉得价格如何？",
+      "prices": {
+        "GOOD_VALUE": "物有所值",
+        "FAIR": "合理",
+        "TOO_HIGH": "偏高"
+      },
+      "feedback": "还有什么补充吗？",
+      "feedbackPlaceholder": "喜欢的地方、顾虑、仍有的问题……",
+      "submit": "提交反馈"
+    },
+    "offer": {
+      "askingPrice": "要价",
+      "onRequest": "价格面议",
+      "section": "您的出价",
+      "sectionIntro": "提交出价尚不具约束力：您的顾问会先与您确认，再转交业主。",
+      "amount": "出价金额（{currency}）",
+      "validUntil": "有效期至",
+      "validUntilHint": "业主可接受出价的最后一天。可选。",
+      "financing": "付款方式",
+      "financings": {
+        "CASH": "全款",
+        "LOAN": "贷款",
+        "MIXED": "全款加贷款"
+      },
+      "conditions": "条件",
+      "conditionsPlaceholder": "以获得贷款为前提、入住日期、含家具……",
+      "submit": "提交出价",
+      "note": "您的出价仅发送给 {agency}，转交前顾问会与您联系。"
+    },
+    "rental": {
+      "monthlyRent": "月租",
+      "deposit": "押金",
+      "availableFrom": "可入住日期",
+      "sectionStay": "您的计划",
+      "moveInDate": "期望入住日期",
+      "durationMonths": "租期（月）",
+      "adults": "成人",
+      "children": "儿童",
+      "sectionSituation": "您的情况",
+      "situationIntro": "这些信息有助于业主审核您的申请，请按意愿填写。",
+      "employmentStatus": "就业情况",
+      "employment": {
+        "PERMANENT": "长期合同",
+        "FIXED_TERM": "固定期限合同",
+        "CIVIL_SERVANT": "公务员",
+        "SELF_EMPLOYED": "自雇",
+        "STUDENT": "学生",
+        "RETIRED": "退休",
+        "UNEMPLOYED": "无工作",
+        "OTHER": "其他"
+      },
+      "employer": "雇主",
+      "jobTitle": "职位",
+      "monthlyIncome": "税后月收入（{currency}）",
+      "monthlyIncomeHint": "税后，每月。",
+      "sectionGuarantor": "担保人",
+      "guarantorIntro": "在您无法支付租金时代为支付的人。",
+      "hasGuarantor": "您有担保人吗？",
+      "guarantor_yes": "有",
+      "guarantor_no": "没有",
+      "guarantorName": "担保人全名",
+      "guarantorPhone": "担保人电话",
+      "guarantorRelation": "与您的关系",
+      "guarantorRelationPlaceholder": "父亲、雇主……",
+      "guarantorMonthlyIncome": "担保人税后月收入（{currency}）",
+      "sectionMessage": "其他",
+      "message": "给业主的留言",
+      "messagePlaceholder": "介绍自己、选择此房源的原因、您的问题……",
+      "submit": "提交申请"
+    },
+    "checkin": {
+      "dates": "入住时间",
+      "party": "入住人数",
+      "partyValue": "{adults} 位成人{children, plural, =0 {} other {，# 位儿童}}",
+      "checkIn": "入住",
+      "checkOut": "退房",
+      "fromTime": "{time} 起",
+      "byTime": "{time} 前",
+      "sectionGuests": "入住人",
+      "guestsIntro": "所有入住人（包括您本人）——本次预订最多 {count} 人。",
+      "guest": "入住人 {n}",
+      "removeGuest": "移除",
+      "addGuest": "添加入住人",
+      "fullName": "全名（与证件一致）",
+      "birthDate": "出生日期",
+      "idType": "证件类型",
+      "idNumber": "证件号码",
+      "nationality": "国籍",
+      "idTypes": {
+        "CIN": "摩洛哥身份证（CIN）",
+        "PASSPORT": "护照",
+        "RESIDENCE_PERMIT": "居留证",
+        "OTHER": "其他"
+      },
+      "scan": "扫描证件",
+      "scanIntro": "请拍摄护照照片页，或身份证正反两面。照片仅用于读取信息填写表单，不会保存。",
+      "scanFront": "正面 / 照片页",
+      "scanBack": "背面（身份证）",
+      "scanChoose": "拍照或选择照片",
+      "scanRead": "读取证件",
+      "scanReading": "读取中……",
+      "scanClose": "关闭",
+      "scanDone": "已读取，请核对下方信息。",
+      "scanNothing": "无法读取该证件。请换一张更清晰的照片，或手动填写。",
+      "scanFailed": "暂时无法读取证件，请手动填写。",
+      "scanWrongType": "请使用 JPEG、PNG 或 WebP 格式的照片。",
+      "scanTooBig": "照片过大（最大 8 MB）。",
+      "scanWarnings": {
+        "MRZ_CHECK_FAILED": "部分字符可能识别有误，请核对号码和日期。",
+        "AI_UNVERIFIED": "自动识别结果未经校验，请逐项核对。",
+        "AI_FAILED": "自动识别失败，请手动填写。",
+        "NAME_MAY_BE_TRUNCATED": "姓名可能不完整，请核对。",
+        "EXPIRED": "该证件似乎已过期。",
+        "NOT_AN_ID_DOCUMENT": "这似乎不是身份证件。",
+        "NOTHING_READ": "未能从照片中读取任何信息。"
+      },
+      "sectionArrival": "抵达",
+      "expectedArrivalTime": "预计抵达时间",
+      "arrivalHint": "以便有人接待您。",
+      "submit": "提交",
+      "note": "这些信息仅发送给 {agency}，其须依法向当局申报入住人员。"
+    },
+    "review": {
+      "deal": "您的项目",
+      "section": "您的评价",
+      "rating": "评分",
+      "stars": "{count} 星",
+      "body": "评价内容",
+      "bodyPlaceholder": "您的项目进展如何？您欣赏我们团队的哪些方面？",
+      "length": "{count} / {max}",
+      "authorName": "署名",
+      "authorNameHint": "与评价一同显示的名字。",
+      "authorCity": "城市或描述",
+      "authorCityPlaceholder": "盖尼特拉的买家",
+      "submit": "提交评价",
+      "note": "您的评价经 {agency} 审阅后才会在网站上显示。"
     }
   }
 }

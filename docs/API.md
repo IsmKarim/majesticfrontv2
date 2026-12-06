@@ -86,7 +86,7 @@ Every error — including framework ones — is normalised to:
 | `NOT_FOUND` | 404 | Missing — *or* outside your agency |
 | `UNAUTHORIZED` | 401 | Not signed in, on any back-office route; or a session cookie whose session was revoked (password reset, sign-out everywhere), in which case the response also clears the cookies. Send the user to sign in |
 | `FORBIDDEN` | 403 | Signed in but not allowed: no agency selected, bad key, missing permission |
-| `CROSS_ORIGIN_REQUEST` | 403 | A `POST`, `PUT`, `PATCH` or `DELETE` sent by a browser from a page that is not the back office (its `Origin` is not in `TRUSTED_ORIGINS`). `/public`, `/admin` and `/health` are exempt; requests with no `Origin` (curl, servers) pass |
+| `CROSS_ORIGIN_REQUEST` | 403 | A `POST`, `PUT`, `PATCH` or `DELETE` sent by a browser from a page that is not the back office (its `Origin` is not in `TRUSTED_ORIGINS`). Only `/public` is exempt (`/admin` is checked, because an operator's session cookie reaches it); requests with no `Origin` (curl, servers) pass |
 | `CONFLICT` | 409 | Uniqueness or state conflict |
 | `HTTP_ERROR` | varies | Framework-level (401 unauthenticated, 429 throttled) |
 | `INTERNAL_ERROR` | 500 | Bug. Never leaks internals |
@@ -288,6 +288,8 @@ POST   /agency/logo   agency:update — multipart, one image under "file"
 DELETE /agency/logo   agency:update
 ```
 
+The agency's reference tariffs have their own endpoints: [Agency tariffs](#agency-tariffs).
+
 Always the agency your scope resolved to; there is no id in the path. `GET` returns every setting below plus `agencyRef`, `slug`, `cityCode` (the registration city) and `publicKey` (the front office's `X-Agency-Key` — not a secret). Only the agency's **OWNER** changes them.
 
 **Profile** — `PATCH { name, phonenumber, email, address, addressCity, websiteUrl }`. `websiteUrl` is the agency's public website (`https://…`, `null` clears it); the [client forms](#client-forms) it sends open at `{websiteUrl}/fiche/{token}`. `name` is the trading name and cannot be cleared; the `slug` does not follow it (it is in the front office's URLs). `addressCity` is the city of the postal address, printed with it — not `cityCode`, which the `agencyRef` was made from. Reference, slug, registration city and key stay with the operator (422).
@@ -303,6 +305,183 @@ Always the agency your scope resolved to; there is no id in the path. `GET` retu
 **Logo** — `POST /agency/logo` stores one image with the media provider and **replaces** whatever was there; both verbs return the full agency. At most **8 MB**, and the type is decided by **sniffing the bytes**, so a non-image named `.png` is **422**. `GET /agency` then carries `logoUrl` and `logoThumbnailUrl` (both `null` without a logo) — derived URLs, never the stored key. The logo is optional: documents issue without one. It appears in the public catalogue's `agency` block and in the header of every [document](#documents) issued while it is set; a document keeps the logo it was issued with, even after the logo is replaced or removed.
 
 **Watermark** — `PATCH { watermarkEnabled, watermarkPosition, watermarkScale, watermarkOpacity }`. The logo laid over property photos **where they leave the agency**: the public catalogue (photos and thumbnails), the listings matched to a client's request (their cover), and every image's `downloadUrl` in the back office. The back office's own `url` and `thumbnailUrl` stay clean. Off by default; switching it on with no logo is **422** ("upload a logo first"). `watermarkPosition`: `BOTTOM_RIGHT` (default), `BOTTOM_LEFT`, `TOP_RIGHT`, `TOP_LEFT`, `CENTER`. `watermarkScale`: the logo's width as a percent of the photo's, 5–60 (default 20), so a thumbnail and a full-size photo carry it in the same proportion. `watermarkOpacity`: 10–100 (default 60). None can be cleared (`null` is **422**). It is applied when a photo's URL is built, never burnt into the stored photo: a new logo or setting shows on every photo at once, and removing the logo removes the watermark. A logo with a transparent background (PNG) looks best.
+
+**ID scans** — `PATCH { idScanAiEnabled }`. When an [ID scan](#id-scans) cannot read a document's MRZ on our server, send the photo to the AI provider to read (not retained by it, never stored here). Off by default — an identity document is personal data (loi 09-08); the agency decides. `null` is **422**.
+
+<a id="agency-defaults"></a>**Defaults** — what a new record gets when its request **leaves the field out**. Sending a value always wins, and on a nullable field `null` asks for none. They are read when the record is created, so changing one never changes a record already made.
+
+| Setting (`PATCH /agency`) | Starts as | Fills, when absent |
+|---|---|---|
+| `viewingFee` (amount in `defaultCurrency`, ≥ 0) | `"0.00"` — free | a new [viewing](#viewings)'s `fee` (and its `currency` becomes `defaultCurrency`; a visit sent in another currency starts free) |
+| `viewingDurationMinutes` (5–480) | `30` | a new viewing's `durationMinutes` |
+| `checkInTime` / `checkOutTime` (`HH:MM` or `null`) | `"15:00"` / `"11:00"` | a new `DAILY_RENT` [listing](#listings)'s `checkInTime` / `checkOutTime` |
+| `channelCommissionRates` (`{ AIRBNB: "3.00", … }`, % per `ReservationChannel`) | Airbnb `3.00`, Booking.com `15.00` | a new [reservation](#reservations)'s `channelCommission`: the channel's rate on the stay's `totalAmount`, when both are known |
+| `mandateDefaults` (`{ SALE: { durationMonths, tacitRenewal, noticeDays }, RENT: …, DAILY_RENT: … }`) | `{}` — none | a new [mandate](#mandates)'s `endDate` (start + `durationMonths` − 1 day, from `startDate` or, without one, from today), `tacitRenewal`, `noticeDays` |
+| `leaseDurationMonths` (1–120 or `null`) | `12` | a signed [lease](#leases)'s `durationMonths` (`null`: open-ended) |
+| `leaseNoticeMonths` (0–12 or `null`) | `1` | its `noticeMonths` |
+| `leaseDepositMonths` (0–12 or `null`) | `"2.00"` | its `depositAmount`: that many times `monthlyRent` |
+| `leaseTacitRenewal` | `true` | its `tacitRenewal` |
+| `leaseBillingMode` / `leaseBillingFrequency` / `leaseDueTiming` | `FIRST_OF_MONTH` / `MONTHLY` / `IN_ADVANCE` | a signed lease's billing under [gestion](#gestion-locative) (changed per lease with `PATCH /leases/:id/billing`) |
+| `leaseDueDay` (1–31 or `null`) | `null` — each period's first day | its `dueDay` |
+| `leaseGraceDays` (0–60) | `5` | its `graceDays` |
+| `managementFeeOnCharges` | `false` | a new [managed unit](#gestion-locative)'s `feeOnCharges` |
+| `managementPayoutDay` (1–31 or `null`) | `null` | its `payoutDay` |
+| `stayCleaningFee` (amount or `null`) | `null` | a new `DAILY_RENT` listing's `cleaningFee` |
+| `stayMinNights` (1–365 or `null`) | `null` | its `minNights` |
+| `staySecurityDeposit` (amount or `null`) | `null` | its `deposit`, and a new stay's `securityDeposit` when its listing has none |
+| `reservationOptionHours` (1–720) | `48` | how long a new option holds the dates (`optionHours`) |
+| `touristTaxPerNight` (amount above 0, or `null`) | `null` — none charged | a new stay's `touristTax`: the rate × adults × nights, in its `totalAmount` |
+| `saleDepositRate` (% above 0, at most 100, or `null`) | `null` | a new [compromis](#sales)'s `depositAmount`: that share of the price (not a quick sale's) |
+| `offerValidityDays` (1–90 or `null`) | `null` — open until answered | a new [offer](#offers)'s `validUntil`: that many days after `madeAt` |
+| `clientFormExpiryDays` (`{ FICHE: 14, … }`, 1–30 per `ClientFormKind`) | 14; `VIEWING_FEEDBACK` and `OFFER` 7 | a new [client form](#client-forms)'s `expiresInDays` |
+
+A new **listing** also takes, in its own currency only: a `RENT` listing, a `deposit` of `leaseDepositMonths` × its `price`. A new **managed unit** takes its `feeRate` from the agency's `PROPERTY_MANAGEMENT` [tariff](#agency-tariffs) (**422** when it sends none and there is none) and its `feeVatRate` from the agency's `feeVatRate`. An agency's amounts are in `defaultCurrency`: a listing or a stay in another currency takes none of them.
+
+A new mandate's **fees** default too, from the agency's [tariffs](#agency-tariffs): `SALE` mandates take the `SALE` lines, `RENT` mandates the `LONG_TERM_RENT` lines, `DAILY_RENT` mandates the `SEASONAL_MANAGEMENT` line (its rate is then the agency's share of each stay). A `FIXED` line is in `defaultCurrency`, so a mandate in another currency does not get it.
+
+The maps (`channelCommissionRates`, `mandateDefaults`, `clientFormExpiryDays`) are **replaced whole** by `PATCH`. A channel, transaction type or form kind left out (or `null`) has no default — a form kind then takes the platform's — `{}` clears them all, and the maps themselves cannot be `null`. A channel rate must be above 0 and at most 100 (**422** otherwise: leave the channel out to charge nothing). An unknown channel, type or kind is **400**. A setting with a default in the table that is not marked "or `null`" cannot be cleared (**422**). Every change is in the `agency.settings_updated` [audit](#audit-log) row.
+
+<a id="agency-reminders"></a>**Reminders** — how far ahead each one goes out. Read when the reminder is due, so a change applies to every record at once.
+
+| Setting | Starts as | What |
+|---|---|---|
+| `mandateEndingNoticeDays` (1–180) | `30` | `MANDATE_ENDING`, before a mandate's end |
+| `leaseEndingNoticeDays` (1 to 3 days, each 1–365) | `[90, 30]` | `LEASE_ENDING`, one per entry, before a lease's term |
+| `leaseNoticeDeadlineDays` (1–180) | `30` | `LEASE_NOTICE_DEADLINE`, before the last day to give notice |
+| `rentDueSoonDays` (1–30) | `3` | `RENT_DUE_SOON`, before a rent call is due |
+| `rentCallLeadDays` (0–60) | `10` | how long before its period a rent call is written |
+| `bookingReminderHours` (1–168) | `24` | the email reminding a visitor of a meeting they [booked online](#online-booking) |
+
+**Leads** — `PATCH { leadAssigneeId }`: an ACTIVE member of the agency (**422** otherwise) who takes a website lead whose listing has no agent: the lead is assigned to them and they are told, instead of the whole office. A lead about a listing with an agent tells that agent, as before. `null` (the default): unassigned, the office is told. While the member is not ACTIVE, leads go to the office.
+
+**Bank account** — `PATCH { bankAccountHolder, bankName, bankRib, bankSwift }`, each nullable to clear. `bankRib` is the 24-digit Moroccan RIB (spaces, dots and dashes ignored; **422** otherwise); `bankSwift` the 8- or 11-character BIC. `GET` adds `bankIban`, derived from the RIB (`MA` + check digits + RIB, in groups of four), never stored. With a RIB, the [avis d'échéance](#documents) prints the account instead of its payment placeholder, and a stay's confirmation adds a "Règlement par virement" block; `bankAccountHolder` defaults to the legal name there. A document keeps the account it was issued with.
+
+## Agency tariffs
+
+```http
+GET  /agency/tariffs                      any member — the agency's barème
+GET  /agency/tariffs/national-convention  any member — the Moroccan national convention
+PUT  /agency/tariffs                      agency:update — replace the whole barème
+POST /agency/tariffs/reset                agency:update — back to the national convention
+```
+
+The agency's **reference tariffs** (barème d'honoraires): what it charges unless a deal says otherwise. All four answer `{ feeVatRate, isNationalConvention, tariffs }`. Every amount is **HT**; `feeVatRate` (percent, 0–100, default `"20.00"`) is the VAT that turns them TTC — a 2.50 % HT rate is 3.00 % TTC. A new [mandate](#mandates) that names no `fees` takes them from here, and a new [managed unit](#gestion-locative) that names no `feeRate` takes the `PROPERTY_MANAGEMENT` rate ([defaults](#agency-defaults)).
+
+Each line has the shape of a [mandate fee](#mandates): `{ kind, side, mode, rate, amount, months, durationMonths, notes }`. `side` is `MANDATOR` (seller, landlord, owner) or `COUNTERPARTY` (buyer, tenant). `mode` is `RATE` (a percent in `rate`), `FIXED` (an amount in the agency's `defaultCurrency` in `amount`) or `MONTHS` (a number of monthly rents in `months`, up to 24). The field the mode names is required and the other two must be absent. `kind` is one of:
+
+| `kind` | What it is | `RATE` is a percent of |
+|---|---|---|
+| `SALE` | Vente / achat | the sale price |
+| `LONG_TERM_RENT` | Location longue durée (12 mois et plus) | the monthly rent |
+| `SHORT_TERM_RENT` | Location courte durée — one line per `durationMonths` (1–11, required) | the monthly rent |
+| `SEASONAL_MANAGEMENT` | Gestion saisonnière — `MANDATOR` and `RATE` only | the turnover |
+| `PROPERTY_MANAGEMENT` | Gestion locative — `MANDATOR` and `RATE` only | the rent collected |
+| `BUSINESS_SALE` | Fonds de commerce | the business's value |
+
+There is **one line per kind and side**, and per lease length on `SHORT_TERM_RENT` (3 and 6 months are two lines). `MONTHS` only counts on the two rentals, and `durationMonths` only goes on `SHORT_TERM_RENT`. Anything incoherent is **422**, keyed `tariffs[i]`. A side with no line pays nothing.
+
+**Every agency starts on the national convention**: existing agencies got it when the feature shipped, and new agencies get it at creation. `GET /agency/tariffs/national-convention` returns it:
+
+| | Mandator | Counterparty |
+|---|---|---|
+| `SALE` | 2.50 % | 2.50 % |
+| `LONG_TERM_RENT` | 1 month | 1 month |
+| `SHORT_TERM_RENT`, 3 months | — | 25 % of the monthly rent |
+| `SHORT_TERM_RENT`, 6 months | — | 50 % of the monthly rent |
+| `SEASONAL_MANAGEMENT` | 10 % (the convention says 10–15 % of the yearly turnover) | — |
+| `PROPERTY_MANAGEMENT` | 10 % | — |
+| `BUSINESS_SALE` | 10 % | — |
+
+All rates are HT, and VAT is 20 %. The convention does not say who pays a short-term rental fee or a fonds de commerce fee: the tenant and the seller are used here.
+
+**`PUT` replaces everything**: a line left out is removed, and `tariffs: []` leaves the agency with none. Send the full list, in any order; responses list lines by kind, then lease length, then mandator first. Rates come back with two decimals (`"2.5"` is stored as `"2.50"`). **`isNationalConvention`** is `true` while the VAT and every line's terms match the convention; `notes` are ignored in that comparison. **`reset`** puts back the convention, notes included. A save that changes something writes one [audit](#audit-log) row (`agency.tariffs_updated` or `agency.tariffs_reset`) with the before and after.
+
+## Website settings
+
+What the agency's site shows besides the catalogue. Design and rules: [WEBSITE.md](WEBSITE.md). Text fields are maps from language to text (`{ "FR": "…", "EN": "…" }`), keyed by the agency's languages only (**422** otherwise). Every member reads the back-office views; changing them is `website:manage` (OWNER, MANAGER).
+
+```http
+GET    /website/settings                     any member — made with the defaults on first read
+PATCH  /website/settings                     website:manage — brand, social, SEO/tracking ids, toggles, office, legal texts
+POST   /website/settings/favicon|og-image    website:manage — multipart `file`
+DELETE /website/settings/favicon|og-image    website:manage
+```
+
+`primaryColor`/`secondaryColor` are `#RRGGBB`; social links are https; `whatsappNumber` is `+<country><number>`; `gaMeasurementId` `G-…`, `gtmId` `GTM-…`. `latitude` and `longitude` go together. Toggles (`showPrices`, `showMap`, `showTeam`, `enableReservations`, `enableWhatsappButton`, `enableTestimonials`, `enableNewsletter`) cannot be null. A change is audited (`website.settings_updated`).
+
+### Website slides
+
+```http
+GET    /website/slides            any member
+POST   /website/slides            website:manage — { title?, description?, ctaLabel?, ctaUrl?, position?, isActive?, startsAt?, endsAt? }
+PATCH  /website/slides/reorder    website:manage — { ids: [...] }
+GET    /website/slides/:id        any member
+PATCH  /website/slides/:id        website:manage
+DELETE /website/slides/:id        website:manage
+POST   /website/slides/:id/image  website:manage — multipart `file`
+```
+
+`ctaUrl` is a site path (`/a-vendre`) or an https URL. Public only with an image, active, inside its window.
+
+### Website team
+
+`GET /website/team` (any member) lists the working members with their public profile; `PATCH /website/team/:membershipId` (`website:manage`) sets `{ showOnWebsite, websitePosition, bioTranslations }`. The rest of the profile is the member's own (`/me/profile`).
+
+### Website collections
+
+```http
+GET    /website/collections            any member
+POST   /website/collections            website:manage — { title, description?, slug?, position?, isActive?, showOnHomepage? }
+PATCH  /website/collections/reorder    website:manage — { ids: [...] }
+GET    /website/collections/:id        any member — with its listings, any status
+PATCH  /website/collections/:id        website:manage
+DELETE /website/collections/:id        website:manage
+PUT    /website/collections/:id/items  website:manage — { listingIds: [...] } replaces the set, in order (≤ 60)
+```
+
+A slug taken is **409**; left out, it is made from the default-language title. A listing of another agency is **404**.
+
+### Website testimonials
+
+```http
+GET    /website/testimonials              any member — ?status, ?source, ?isFeatured; paged
+POST   /website/testimonials              website:manage — the agency's own; APPROVED unless status: PENDING
+GET    /website/testimonials/:id          any member
+PATCH  /website/testimonials/:id          website:manage — text, rating, isFeatured, position, clientId
+POST   /website/testimonials/:id/approve  website:manage
+POST   /website/testimonials/:id/reject   website:manage — also unfeatures it
+DELETE /website/testimonials/:id          website:manage
+```
+
+Featuring one that is not APPROVED is **422**. To ask a client for one, send a `REVIEW_REQUEST` [client form](#client-forms) on their WON deal: what they write arrives PENDING, linked to the client and the deal.
+
+### Website newsletter
+
+```http
+GET    /website/newsletter             website:manage — ?status, ?search; paged
+GET    /website/newsletter/export.csv  website:manage — ?status (default ACTIVE); text/csv attachment
+DELETE /website/newsletter/:id         website:manage — erasure on request
+```
+
+The CSV columns: `email, firstName, language, status, source, consentAt, subscribedAt, unsubscribedAt, unsubscribeUrl` — the link is `{websiteUrl}/newsletter/unsubscribe/{token}` when the agency has a `websiteUrl`. Exports and erasures are audited.
+
+### Public website
+
+With `X-Agency-Key`, like the [catalogue](#public-catalogue). `?lang=` on every read.
+
+```http
+GET  /public/site                            agency (contact, logo, legalNotice), settings, slides, homepage collections, testimonials, team
+GET  /public/slides
+GET  /public/team                            empty when showTeam is off
+GET  /public/collections                     active ones, 12 listings each, as search cards
+GET  /public/collections/:slug               all its live listings
+GET  /public/testimonials                    approved, featured first; ?featured=true; paged (no "all")
+POST /public/testimonials                    { authorName, authorCity?, rating?, body, language?, authorEmail?, website (honeypot) } → 201 { received: true }
+POST /public/newsletter/subscribe            { email, firstName?, language?, source?, consent: true, website (honeypot) } → 201 { subscribed: true }
+POST /public/newsletter/unsubscribe/:token   → 200 { unsubscribed: true }, whatever the token
+```
+
+The two `POST`s a stranger can send carry the contact form's rate limit and answer **404** when their section is switched off. Neither answer says whether the address or text was new.
 
 ## Audit log
 
@@ -578,7 +757,7 @@ POST  /listings/:id/withdraw
 ```
 
 `POST` body — required: `propertyId`, `transactionType`.
-Optional: `price` (numeric string), `currency` (3 uppercase, default `MAD`), `isPriceOnRequest`, `deposit`, `availableFrom`, `assignedToId`. A `DAILY_RENT` listing's stay terms: `price` is the nightly rate; `cleaningFee`, `minNights` (1–365), `maxGuests` (1–50), `checkInTime` / `checkOutTime` (`HH:MM`). Seasons and quotes: [Reservations](#reservations). A `DAILY_RENT` listing is never closed (`close` → **422**): its stays go on the calendar; withdraw it to take it off the market.
+Optional: `price` (numeric string), `currency` (3 uppercase, default `MAD`), `isPriceOnRequest`, `deposit`, `availableFrom`, `assignedToId`. A `DAILY_RENT` listing's stay terms: `price` is the nightly rate; `cleaningFee`, `minNights` (1–365), `maxGuests` (1–50), `checkInTime` / `checkOutTime` (`HH:MM`; absent on create, the agency's [defaults](#agency-defaults), `15:00` / `11:00` unless changed; `null`: none). Seasons and quotes: [Reservations](#reservations). A `DAILY_RENT` listing is never closed (`close` → **422**): its stays go on the calendar; withdraw it to take it off the market.
 
 **`isExclusive` and `commissionRate` are read-only** — derived from the listing's ACTIVE [mandate](#mandates) (its type, and the seller's or landlord's fee rate). They are still accepted on `POST` and `PATCH`, so older clients do not break, but ignored; set them on the mandate.
 
@@ -649,6 +828,55 @@ A property may hold only one listing in `DRAFT`/`ACTIVE`/`UNDER_OFFER` per trans
 ```
 
 A long-term `RENT` and a seasonal `DAILY_RENT` coexist happily, and re-listing after `SOLD` creates a new row that keeps its own price history.
+
+## Listing marketing
+
+```http
+GET /listings/:id/brochure?lang=&output=              listing:read — A4 PDF to send a client
+GET /listings/:id/social/:format?lang=&output=        listing:read — JPEG to post
+```
+
+Made **on demand** from the listing as it is now: nothing is stored, numbered or signed. A brochure is not a [document](#documents), and asking again after an edit gives the new one. Code: `src/catalogue/listing-marketing/`.
+
+| `:format` | Size | For |
+|---|---|---|
+| `thumbnail` | 1080×1080 | a feed post or grid thumbnail: the photo, price, place and four key facts |
+| `cover` | 1080×1350 | the first slide of a carousel (4:5): the photo above, title, price and facts on a card below |
+| `story` | 1080×1920 | a story or reel cover (9:16), with a call-to-action. Text stays clear of the top and bottom ~250 px, where the apps draw their controls |
+
+- **What they show** is what the [public catalogue](#public-catalogue) shows, never more: no address, title deed, commission or owner. Every picture carries the agency's logo (or its name, with no logo). The brochure adds the description, up to four more photos, every known characteristic, the amenities and a contact card: the assigned agent's public profile (`title`, `whatsapp`, `email` from [their profile](#your-own-profile)) when the listing has an ACTIVE assignee, otherwise the agency's phone, email and `websiteUrl`.
+- **The quick recap** (key facts) is, in order: bedrooms, bathrooms, living area (else total area), guests (`DAILY_RENT`), plot, parking. Zero and unknown values are left out. For land (`TERRAIN`, `FERME`) the plot comes first and there are no rooms. A social picture shows the first four. Prices print in whole units (`2 500 000 MAD`, `/ mois` for `RENT`, `/ nuit` for `DAILY_RENT`), or *Prix sur demande*.
+- **Status:** a listing `UNDER_OFFER`, `SOLD` or `RENTED` is stamped *Sous offre* / *Vendu* / *Loué* across the photo, so a "just sold" post comes from the same call.
+- **`lang`** (`FR` `AR` `EN` `ES` `ZH`, default the agency's default language) picks the title and description: the [translation](#translations) when there is one, the original otherwise. Labels follow the text that was picked: English for `EN`, French for everything else. Arabic text runs right to left. Chinese prints only where the server has CJK fonts, and the Docker image has none.
+- **`output=html`** returns the page the file is made from (self-contained, with the same CSP as [`/documents/:id/html`](#documents)), for previewing in the back office. It works without a browser on the server.
+- **Photos:** the brochure's carry the agency's [watermark](#agency-settings) when it is on. A social picture's photo is left clean, because the logo is already in its frame.
+- **Errors:** `404` for another agency's listing. `422` for a social picture of a property with no photo; a brochure without photos prints without them. `503 RENDERING_UNAVAILABLE` when this server has no Chromium, the renderer is busy, or the cover photo cannot be fetched: retry. A gallery photo, the agent's photo or the logo that cannot be fetched is left out, not fatal.
+
+### The owner's report
+
+```http
+GET /listings/:id/owner-report?from=&to=&note=&lang=&output=     listing:read + viewing:read + offer:read — A4 PDF
+```
+
+What the agency did for the owner's property over a period, and what came of it — the page an agent sends the owner every few weeks. Made on demand, like the brochure.
+
+- **Period:** `from` / `to` (`YYYY-MM-DD`). Default: from the day the listing went online (`publishedAt`, else its creation) to today. At most 400 days (`422` beyond, or when it ends before it starts).
+- **What it shows:** who it is for (the property's current owners), the listing (photo, title, price, status, days online), the mandate it is marketed under (the ACTIVE one, else the latest signed), then the figures — views and visitors on the agency's site, enquiries, visits done, offers received (sales), active client searches it matches (counted to 50) — a chart of views per week (per month past 26 weeks), the visits one by one (date, interest, opinion on the price; the latest 12), how visitors found the price in all, the offers (date, amount, financing, status), the agent's `note` (free text, at most 1500 characters, printed as written) and the agent's contact.
+- **Nobody is named:** no visitor, no buyer. Of a visit it shows the visitor's own answers from their [feedback form](#client-forms) when there are some, the agent's otherwise — the structured ones only (interest, price): free-text feedback and the agent's notes stay inside the agency.
+- **Follows the plan:** the views and their chart need `LISTING_STATS`, the matching searches `REQUESTS`. Without them those parts are left out; the rest prints.
+- `lang` sets the language of the whole page (English for `EN`, French otherwise); `output=html` as above.
+
+### A buyer's selection
+
+```http
+GET /requests/:id/selection?listings=&lang=&output=     request:read + listing:read — A4 PDF
+```
+
+The listings an agent sends a client for one of their [requests](#client-requests), one card each — photo, place, price, the quick recap, the start of the description — under their search read back to them (type, categories, cities, budget, rooms, area, furnished), and signed with the contact card of whoever makes it (their public profile; the agency's when they have none). Made on demand; needs the `REQUESTS` module.
+
+- **`listings`** — `a,b,c` (or repeated), at most 12, printed in that order. Absent: the listings already `SHARED` or `INTERESTED` for this request, most recent first. `422` when there are none either; `404` naming any listing not in the agency.
+- **It marks nothing as shared.** Record that with `PUT /requests/:id/matches/:listingId` as before.
+- Only what the public catalogue shows, photos watermarked as on the brochure. A listing `UNDER_OFFER`, `SOLD` or `RENTED` is stamped as such.
 
 ## Clients (CRM)
 
@@ -880,7 +1108,7 @@ Responses add **`isOverdue`** — `OPEN` and past `dueAt` — derived on every r
 
 **Filters.** `assignedToId` takes a membership id, **`me`** or **`none`**. `overdue=true` keeps only overdue tasks. `dueBefore` / `dueAfter` bound `dueAt`: the server does not guess what "today" means in your timezone, so "my tasks today" is `?assignedToId=me&status=OPEN&dueBefore=<end of your today>`. `search` matches the title. Sorts: `due` (default — soonest first, undated last, then priority), `priority` (HIGH first), `newest`, `oldest`.
 
-**Reminders.** A task with a `remindAt` gets one email when it comes due, to the assignee (or, if unassigned, its creator), through the mail outbox. The response's `reminderQueuedAt` says it went out. Changing `remindAt` **re-arms** it. Only `OPEN` tasks are reminded; a member with no login email, or no longer `ACTIVE`, gets nothing. Set `TASK_REMINDERS_ENABLED=false` to stop the sweep in an instance.
+**Reminders.** When a task's `remindAt` comes (within the last 24 h), the assignee (or, if unassigned, its creator) gets a `TASK_REMINDER` [notification](#notifications), emailed at once unless they turned deadlines off. The response's `reminderQueuedAt` says it went out. Changing `remindAt` **re-arms** it. Only `OPEN` tasks are reminded, and only ACTIVE members. `NOTIFICATION_SWEEP_ENABLED=false` stops the sweep in an instance.
 
 ## Client requests
 
@@ -960,8 +1188,9 @@ A form has a **`kind`** (default `FICHE`) — what it asks, and the one thing it
 | `OFFER` | `dealId` (SALE, open, no live offer) | its client | `offer:create` | held in `answers` until accepted or dismissed |
 | `RENTAL_APPLICATION` | `listingId` (RENT, on the market) | `clientId` (required) | — | a [rental application](#rental-applications) (`rentalApplicationId`) |
 | `GUEST_CHECKIN` | `reservationId` (DAILY_RENT, OPTION / CONFIRMED) | its client | `reservation:update` | the stay's guests and `expectedArrivalTime` |
+| `REVIEW_REQUEST` | `dealId` (WON) | its client | `deal:update` | a PENDING [testimonial](#website-testimonials), linked to the client and the deal |
 
-Another kind's target, or a FICHE's `clientType` / `includeRequest` / `prefill` on another kind, is **422**; a target that cannot take the form now (a signed mandate, a visit not yet done, a deal with a live offer…) is **422** naming why. `expiresInDays` defaults to 14, or 7 for `VIEWING_FEEDBACK` and `OFFER`. A new form of a kind about the same thing and client revokes the open one. The email (with `sendEmail`) is worded for the kind.
+Another kind's target, or a FICHE's `clientType` / `includeRequest` / `prefill` on another kind, is **422**; a target that cannot take the form now (a signed mandate, a visit not yet done, a deal with a live offer, a deal not WON for a review…) is **422** naming why. `expiresInDays` defaults to 14, or 7 for `VIEWING_FEEDBACK` and `OFFER`. A new form of a kind about the same thing and client revokes the open one. The email (with `sendEmail`) is worded for the kind.
 
 **Reviewing an OFFER.** A buyer's offer is never made by the link: it waits, sent back with its terms in `answers` (`amount`, `currency`, `financing`, `conditions`, `validUntil`, `madeAt`), listed by `?toReview=true`. `accept` makes it on the deal through [`POST /deals/:id/offers`](#offers)' own path — `from: CLIENT`, dated the day it was sent — and sets `offerId`; when the offer cannot be made (a live offer, a closed deal, its validity passed) the error is the offer's and the form stays to review. `dismiss` closes it with a `note`. Either sets `reviewOutcome` (`ACCEPTED` | `DISMISSED`), `reviewedAt`, `reviewedById`, `reviewNote`; reviewing twice is **422**.
 
@@ -1043,7 +1272,7 @@ POST  /viewings/:id/no-show
 POST  /viewings/:id/cancel          { reason? }
 ```
 
-Operations rather than CRM: a client visiting a listing, shown by an agent. `POST` requires `listingId`, `clientId` and `scheduledAt` (ISO date-time); optional `durationMinutes` (5–480, default 30), `membershipId` (the agent — absent: the caller; `null`: not yet decided), `contactMessageId` and `requestId` (where the visit came from), `dealId`, `notes`, **`fee`** (what the visit costs the client, a non-negative amount — default `0`, free) and `currency` (default `MAD`). Every id is checked against your agency (**422** naming the field).
+Operations rather than CRM: a client visiting a listing, shown by an agent. `POST` requires `listingId`, `clientId` and `scheduledAt` (ISO date-time); optional `durationMinutes` (5–480, default the agency's [`viewingDurationMinutes`](#agency-defaults), 30 unless changed), `membershipId` (the agent — absent: the caller; `null`: not yet decided), `contactMessageId` and `requestId` (where the visit came from), `dealId`, `notes`, **`fee`** (what the visit costs the client, a non-negative amount — default the agency's [`viewingFee`](#agency-defaults), `0`, free, unless changed; `0` when `currency` is not the agency's) and `currency` (default the agency's `defaultCurrency`). Every id is checked against your agency (**422** naming the field).
 
 Each visit is numbered at booking — **`VIS-2026-0123`**, per agency, restarting every January — and carries **`propertyId`**, the property it shows, fixed at booking. There is no payment tracking: the fee is what the receipt states.
 
@@ -1338,7 +1567,7 @@ POST   /leases/:id/deposit-return          { returnedAt, retained?, reason? } �
 
 A rental deal closed into a property let, then lived through: notice, end, renewal, the caution's return. Design: [LEASES.md](LEASES.md) (signing), [RENTALS.md](RENTALS.md) (its life and the calendar). Every step answers with the lease (`renewal` with the **new** one, 201).
 
-**Sign** — body: `monthlyRent` (agreed), `signedAt` (`YYYY-MM-DD`); optional `currency`, `depositAmount` (the caution), `monthlyCharges` (absent: included in the rent), `startDate` (absent: `signedAt`), `durationMonths` (1–120; absent: open-ended), `tacitRenewal`, `noticeMonths` (0–12), `tenants`, `guarantors` (client ids — never a tenant or landlord), `commissions`, `notes`. The lease takes the property's [calendar](#occupancies) from `startDate` to its term: dates already held — another lease, the owner's stay, works — are **409** with `details.conflicts`. The deal must be a `RENT` deal on a property, at `OFFER`, with no lease yet (**422** listing every reason; a `SALE` deal closes through its [sale](#sales), a `DAILY_RENT` deal is still won by hand).
+**Sign** — body: `monthlyRent` (agreed), `signedAt` (`YYYY-MM-DD`); optional `currency`, `depositAmount` (the caution), `monthlyCharges` (absent: included in the rent), `startDate` (absent: `signedAt`), `durationMonths` (1–120; `null`: open-ended), `tacitRenewal`, `noticeMonths` (0–12), `tenants`, `guarantors` (client ids — never a tenant or landlord), `commissions`, `notes`. The lease takes the property's [calendar](#occupancies) from `startDate` to its term: dates already held — another lease, the owner's stay, works — are **409** with `details.conflicts`. The deal must be a `RENT` deal on a property, at `OFFER`, with no lease yet (**422** listing every reason; a `SALE` deal closes through its [sale](#sales), a `DAILY_RENT` deal is still won by hand). **Left out, `durationMonths`, `noticeMonths`, `depositAmount` and `tacitRenewal` take the agency's [lease defaults](#agency-defaults)** — 12 months, 1 month's notice, 2 months' rent as caution, tacit renewal, unless it changed them. Send `null` for an open-ended lease, no notice or no caution.
 - **Landlords** are the property's current owners — never sent; none on record is **422** ("record the owner first").
 - **`tenants`** `[clientId, …]` — absent: the deal's client. The deal's client is always one of them; an owner cannot rent.
 - **`commissions`** `[{ side, amount, notes? }]` — absent: the ACTIVE rental mandate's fee rules priced at the **agreed monthly rent** (`MANDATOR` = paid by the landlord, `COUNTERPARTY` = by the tenant). One line per side. **Earned at once**: the lease is signed when it is recorded.
@@ -1473,7 +1702,7 @@ DELETE /listings/:id/seasons/:seasonId    — listing:update
 
 A short stay (`DAILY_RENT`) from option to check-out, or a long-term letting held (`RENT`) until its lease is signed. Design: [RENTALS.md](RENTALS.md#reservations-phase-b). Plan feature `LEASES`. Every step answers with the reservation; each re-checks the status in the same statement (**409** when it moved meanwhile), **422** lists why a step does not apply.
 
-**Create** — `clientId` (the guest, or the future tenant), `startDate` (first night, or move-in) and either `listingId` (its property and type follow) or `propertyId` + `transactionType` (`RENT`/`DAILY_RENT`). Optional: `endDate` (the check-out day — required on a stay; absent on a hold: open-ended), `adults` (default 1), `children` (0), `dealId` (a `RENT` deal on that property), `contactMessageId`, `assignedToId` (default: the listing's agent, else you), `channel` (`DIRECT` `WEBSITE` `AIRBNB` `BOOKING` `AVITO` `OTHER`; default `DIRECT`, `WEBSITE` with a message), `channelRef`, `expectedArrivalTime` (`HH:MM`), `confirm` (taken `CONFIRMED` at once), `optionHours` (1–720, default 48), `guests`, `notes`, and money: `currency`, `accommodationAmount`, `cleaningFee`, `extraFees`, `channelCommission`, `monthlyRent`, `advanceAmount`, `securityDeposit`.
+**Create** — `clientId` (the guest, or the future tenant), `startDate` (first night, or move-in) and either `listingId` (its property and type follow) or `propertyId` + `transactionType` (`RENT`/`DAILY_RENT`). Optional: `endDate` (the check-out day — required on a stay; absent on a hold: open-ended), `adults` (default 1), `children` (0), `dealId` (a `RENT` deal on that property), `contactMessageId`, `assignedToId` (default: the listing's agent, else you), `channel` (`DIRECT` `WEBSITE` `AIRBNB` `BOOKING` `AVITO` `OTHER`; default `DIRECT`, `WEBSITE` with a message), `channelRef`, `expectedArrivalTime` (`HH:MM`), `confirm` (taken `CONFIRMED` at once), `optionHours` (1–720, default 48), `guests`, `notes`, and money: `currency`, `accommodationAmount`, `cleaningFee`, `extraFees`, `channelCommission`, `monthlyRent`, `advanceAmount`, `securityDeposit`. `channelCommission` (what the platform keeps), left out, is the agency's [rate for the channel](#agency-defaults) on `totalAmount` — Airbnb 3 %, Booking.com 15 % unless changed. There is none when the channel has no rate or the stay has no total, and `null` asks for none. It is set at creation only: re-pricing a stay later does not recompute it.
 - A stay on a listing is **priced from it** — nights at its rate or its seasons', its `cleaningFee` — and must meet its minimum stay and `maxGuests` (**422**); `accommodationAmount` replaces the pricing and its minimum. `totalAmount` = accommodation + cleaning + extras.
 - Taken dates: **409** with `details.conflicts` (`kind`, dates, `leaseRef` / `reservationRef`).
 - It owns a calendar period: `STAY` or `HOLD`, `TENTATIVE` while an `OPTION`, `CONFIRMED` after.
@@ -1496,11 +1725,36 @@ A reservation carries its terms, money, `status` dates, `property`, `client` (`d
 
 **Document** — `POST /reservations/:id/document` `{ locale? }` prints the booking confirmation (`RESERVATION_CONFIRMATION`) — not for a cancelled, expired, no-show or converted reservation (**422**).
 
-**Quote** (`DAILY_RENT` listings) — `{ listingId, from, to, available, bookable, problems, nights, minNights, currency, lines: [{ startDate, endDate, nights, nightlyRate, amount, label }], accommodationAmount, cleaningFee, totalAmount, conflicts }`. **Seasons** — a nightly rate (and an optional longer minimum for arrivals) over days, half-open; a listing's never overlap (**409**). On another listing type: **422**.
+**Quote** (`DAILY_RENT` listings) — `{ listingId, from, to, available, bookable, problems, nights, minNights, currency, lines: [{ startDate, endDate, nights, nightlyRate, amount, label }], accommodationAmount, cleaningFee, touristTax, totalAmount, conflicts }`. `touristTax` is the agency's `touristTaxPerNight` × `adults` (default 1) × nights, as a stay would record it, for a listing priced in the agency's currency (`"0.00"` otherwise or without a rate); it is in `totalAmount`. **Seasons** — a nightly rate (and an optional longer minimum for arrivals) over days, half-open; a listing's never overlap (**409**). On another listing type: **422**.
 
 Timeline events, on the property, listing and client, with `{ reservationId, ref }`: `RESERVATION_CREATED`, `_CONFIRMED`, `_CHECKED_IN`, `_CHECKED_OUT` (`early`, `leftOn`), `_CANCELLED` (`by`, `reason`), `_NO_SHOW`, `_EXPIRED`, `_CONVERTED` (`leaseId`, `leaseRef`).
 
 Permissions: `reservation:read`, `reservation:create`, `reservation:update` — every role; **`reservation:settle`** — OWNER, MANAGER. Seasons: `listing:update`.
+
+A checked-out stay of a managed property is settled with its owner on the [owner statement](#gestion-locative).
+
+## Stay reports
+
+```http
+GET /reports/stays?from=&to=&propertyId=          — reservation:settle
+GET /reports/tourist-tax?month=YYYY-MM            — reservation:settle
+GET /reports/tourist-tax/export.csv?month=YYYY-MM — reservation:settle
+```
+
+Short-stay figures for the office. Design: [RENTALS.md](RENTALS.md#reports). Plan feature `LEASES`. An AGENT gets **403**: these are money figures.
+
+**Stays** — over `[from, to)` (at most 366 days; backwards or longer **422**), for the properties let by the night: under a `DAILY_RENT` management mandate that ran then, or with a stay there (`propertyId` keeps one). It returns `{ from, to, currency, totals, properties, channels, months, otherCurrencyStays }`. `totals`, each property (with `propertyRef`, `title`, `city`) and each month give:
+- `nights`, `blockedNights` (`OWNER_USE`, `BLOCK`, a lease or a hold), `availableNights`
+- `bookedNights`: stays `CONFIRMED`, `CHECKED_IN` or `CHECKED_OUT`, by their dates
+- `externalNights`: busy on an imported calendar, amount unknown
+- `occupancyRate`: (booked + external) / available, in %
+- `arrivals`
+- `revenue` (the accommodation), `cleaningFees`, `agencyFees`, `channelCommission`
+- `adr` = revenue / booked nights, `revpar` = revenue / available nights (`null` when the divisor is 0)
+
+A stay's money is spread evenly over its nights, so a stay across the window's edge counts for its nights inside. `channels` gives `arrivals`, `bookedNights`, `externalNights`, `revenue` and `channelCommission` per channel; an imported calendar's nights count under its channel. Stays priced in another currency than the agency's are left out and counted in `otherCurrencyStays`.
+
+**Taxe de séjour** — the stays checked out in `month` (the same basis as the owner statement): `{ month, stays: [{ reservationId, ref, propertyRef, title, city, startDate, endDate, nights, adults, children, guests, touristTax, currency }], byCity: [{ city, currency, stays, nights, adultNights, amount }] }`. `guests` counts the guests whose papers were recorded. **`export.csv`** — one row per stay, French headers, UTF-8 with a BOM for Excel.
 
 ## Gestion locative
 
@@ -1574,7 +1828,7 @@ A **bill** — `{ month (YYYY-MM, consumed), amount, months? (1–12, a bimonthl
 
 **Documents** — the avis d'échéance (`RENT_CALL`, numbered `AE-G0001-YYYYMM`) of any call not cancelled; the receipt (`RENT_RECEIPT`, `Q-G0001-YYYYMM`) once something was paid: a **quittance** when paid in full (rent and charges shown apart), a receipt for a part payment otherwise.
 
-**Owner statement** (relevé de gérance) — one per unit and month, **cash basis**: the payments received up to the month's end that are on no statement yet (`RENT_COLLECTED`), the fee — `feeRate` × their rent portion (× the whole payment with `feeOnCharges`) — and its VAT, the `OWNER` charges falling in the month, the `OWNER` expenses not yet deducted, the `OWNER` utility bills the agency paid and not yet deducted (`OWNER_UTILITY`), and any counted payment voided since (`ADJUSTMENT`, its fee given back). Lines are signed from the owner's side. `rentCollected`, `feeAmount`, `feeVat`, `deductions`, **`netDue`** (may be negative). `POST /managed-units/:id/statements/:month` computes or recomputes the `DRAFT` (a month not started **422**); the daily schedule drafts last month's for every active unit. **Issue** recomputes it one last time, freezes it (`ISSUED`; recomputing **422**) and owes each **current owner** their share of `netDue` (`payouts`: `clientId`, `share`, `amount`; equal shares when none is recorded; the odd centime to the larger share); with nothing owed it is `PAID` at once. **Payout paid** — `method` defaults to the unit's `ownerPaymentMethod`, then the owner's preferred one, else **422**; once every owner is paid the statement is `PAID`. Its document is `OWNER_STATEMENT`, numbered with its ref `G0001-YYYYMM-R`, issued statements only. Compute statements in month order: a payment is counted on the first statement that takes it.
+**Owner statement** (relevé de gérance) — one per unit and month, **cash basis** for rent: the payments received up to the month's end that are on no statement yet (`RENT_COLLECTED`), the fee — `feeRate` × their rent portion (× the whole payment with `feeOnCharges`) — and its VAT, the `OWNER` charges falling in the month, the `OWNER` expenses not yet deducted, the `OWNER` utility bills the agency paid and not yet deducted (`OWNER_UTILITY`), and any counted payment voided since (`ADJUSTMENT`, its fee given back). **Short stays** of the property are counted by **check-out day**: each `DAILY_RENT` stay `CHECKED_OUT` with its check-out day before the month's end and on or after the unit's start, in the statement's currency, and on no statement yet. It counts once, ever. Each such stay gives a `STAY_REVENUE` line (its accommodation, `reservationId` set), a `MANAGEMENT_FEE` line (the stay's own `agencyFeeAmount`) and a `CHANNEL_COMMISSION` line (what the platform kept). The cleaning fee is the agency's and the taxe de séjour the commune's, so neither is on the statement. VAT (`feeVatRate`) is taken on the whole fee, rent and stays together. Lines are signed from the owner's side. `rentCollected`, `stayRevenue`, `channelCommission`, `feeAmount`, `feeVat`, `deductions` (including the commission), **`netDue`** = rent collected + stay revenue − deductions (may be negative). `POST /managed-units/:id/statements/:month` computes or recomputes the `DRAFT` (a month not started **422**); the daily schedule drafts last month's for every active unit. **Issue** recomputes it one last time, freezes it (`ISSUED`; recomputing **422**) and owes each **current owner** their share of `netDue` (`payouts`: `clientId`, `share`, `amount`; equal shares when none is recorded; the odd centime to the larger share); with nothing owed it is `PAID` at once. **Payout paid** — `method` defaults to the unit's `ownerPaymentMethod`, then the owner's preferred one, else **422**; once every owner is paid the statement is `PAID`. Its document is `OWNER_STATEMENT`, numbered with its ref `G0001-YYYYMM-R`, issued statements only. Compute statements in month order: a payment is counted on the first statement that takes it.
 
 **Summary** — `month` (default this month): `activeUnits`; `rent` — `expected` (called for periods starting that month), `collectedOnExpected`, `collected` (received that month), `outstanding` and `overdueCount`/`overdueAmount` (today); `fees` — `earned`, `vat`, `statements`, `draftStatements` (that month's statements); `charges` falling that month by who bears them (`tenant`, `owner`, `agency`, expenses included); `owners` — `owed` (unpaid payouts), `paidOut` (that month); `utilities` — `billed` (bills for that month consumed), `byBearer` (`tenant`, `owner`, `agency`), `overflow`, `overflowBilled` and `overflowPending` (all time), `unpaidProviderBills`/`unpaidProviderAmount` (bills the agency pays, unpaid), `missingBills` (contracts with no bill for `missingBillsMonth`, the month before). In the agency's default currency.
 
@@ -1591,6 +1845,7 @@ GET   /commissions/:id
 POST  /commissions/:id/invoiced   { at? }
 POST  /commissions/:id/paid       { at? }
 POST  /commissions/:id/unpaid
+POST  /commissions/:id/invoice    { dueDate?, locale? }   → the invoice document
 ```
 
 The agency's commission ledger: every line earned, or still to be earned, on a [sale](#sales) or a [lease](#leases). Lines are written by those closes — one per side, `{ id, side, amount, currency, notes, earnedAt, invoicedAt, paidAt }` — and carried in the sale's or lease's own response; here they are read across the agency and settled.
@@ -1601,6 +1856,19 @@ The agency's commission ledger: every line earned, or still to be earned, on a [
 - **`summary`** — commission earned between `from` and `to`, per currency: `earned`, `paid`, `outstanding`, `bySource` (`sales`, `leases`), and `pending` now (sales at their compromis).
 
 Permissions: **`commission:read`** and **`commission:settle`** — OWNER and MANAGER. A sale or lease still shows its own lines to whoever can read it.
+
+### The invoice (facture d'honoraires)
+
+**`POST /commissions/:id/invoice`** issues a [document](#documents) of kind `COMMISSION_INVOICE` from an earned line, and answers with it (`201`; the PDF is made in the background like every document's). Needs `commission:settle` and the `DOCUMENTS` module.
+
+- **Made out to** the line's side: on a sale the sellers (`MANDATOR`) or the buyers (`COUNTERPARTY`), on a lease the landlords or the tenants — every one of them, with their address, and their ICE and RC for a company.
+- **Amounts:** the line's `amount` is **HT** (like the [tariffs](#agency-settings) it is priced from). The agency's `feeVatRate` (default 20 %) is added on top and the invoice prints HT, VAT and TTC, and the TTC in words. Rounded half up to the centime. All of it is frozen in the snapshot: a later change to the rate never changes an issued invoice.
+- **Numbering:** its own yearly series, `FA-2026-0001`, allocated in the issuing transaction — a refused or failed issue burns no number. Never an edition number: a wrong invoice is [voided](#documents) (it keeps its number and stays in the register) and a corrected one issued, which takes the next.
+- **One live invoice per line:** issuing while one exists is `409` (its `documentId` and `number` in `details`) — void it first. A partial unique index backs this. `GET /commissions` and `/commissions/:id` show it as `invoice: { documentId, number, status } | null`; `GET /documents?commissionId=` lists every invoice of a line, voided ones included.
+- **Marks the line invoiced** on the invoice's date when it was not already. Voiding the invoice later leaves `invoicedAt` as it is. A line already marked **paid** prints *Acquittée le …* instead of the bank details.
+- **`dueDate`** (`YYYY-MM-DD`, not before today): absent, the invoice reads *payable à réception*. **`locale`** as for every document.
+- **Refused (`422`)** for a line not earned yet, a zero amount, a sale or lease with nobody on that side, or an agency missing its legal identity — the usual `ice`, `rc`, `address`, `phonenumber`, **plus `taxId`** (the IF), which an invoice must carry.
+- **Template:** `COMMISSION_INVOICE` in [document templates](#document-templates). The snapshot: `number`, `issuedAt`, `agency`, `invoice { issueDate, dueDate, paidOn, currency, amountHT, vatRate, vatAmount, amountTTC, notes }`, `billedAs` (`SELLER` `BUYER` `LANDLORD` `TENANT`), `billedTo[]` (parties, as on a mandate), `transaction { kind, ref, side, amount, currency, date, notary }` (the sale price and the acte, or the monthly rent and the signature), `property` (as on a lease).
 
 ## Subscriptions
 
@@ -1680,7 +1948,7 @@ POST  /mandates/:id/fulfil
 
 An owner's authorisation for the agency to market a property. Design: [DOCUMENTS.md](DOCUMENTS.md).
 
-`POST` requires `propertyId` and `transactionType`. Optional: `listingId` (must be this property's, of this type — **422** otherwise), `type` (`SIMPLE` default, `EXCLUSIVE`, `SEMI_EXCLUSIVE`), `price` (numeric string), `currency`, `startDate` / `endDate` (`YYYY-MM-DD`; the end date is the last day in force), `tacitRenewal`, `noticeDays`, `notes`, `assignedToId` (absent: the creator), `parties`, `fees`. The ref is allocated: **`MAN-2026-0007`**, per agency, restarting every January (in Casablanca time).
+`POST` requires `propertyId` and `transactionType`. Optional: `listingId` (must be this property's, of this type — **422** otherwise), `type` (`SIMPLE` default, `EXCLUSIVE`, `SEMI_EXCLUSIVE`), `price` (numeric string), `currency`, `startDate` / `endDate` (`YYYY-MM-DD`; the end date is the last day in force), `tacitRenewal`, `noticeDays`, `notes`, `assignedToId` (absent: the creator), `parties`, `fees`. **Left out, `fees` come from the agency's [tariffs](#agency-tariffs)** for the transaction type (`fees: []` for none), and `endDate`, `tacitRenewal` and `noticeDays` from its [`mandateDefaults`](#agency-defaults) for the type, when it set any (`endDate: null` / `noticeDays: null` for none). A default term counts from `startDate` or, before one is set, from today. The ref is allocated: **`MAN-2026-0007`**, per agency, restarting every January (in Casablanca time).
 
 - **`parties`** `[{ clientId, role?, share? }]` — `role` is `OWNER` (default) or `REPRESENTATIVE`. **Absent, they are prefilled** from the property's current `FULL` and `INHERITANCE` owners, primary first; a usufructuary or bare owner is left for you to add deliberately. Each must be a client of your agency (**422**).
 - **`fees`** `[{ side, mode, rate?, amount?, months?, notes? }]` — at most **one rule per side**: `MANDATOR` (the seller or landlord) and `COUNTERPARTY` (the buyer or tenant). `mode: RATE` takes a `rate` (percent of the price, above 0, at most 100); `mode: FIXED` an `amount` in the mandate's currency; `mode: MONTHS` — **rental mandates only** — a number of monthly rents in `months` (above 0, at most 24; `1.5` is a month and a half). On a rental mandate the **price is the monthly rent**, so a `RATE` is a percent of one month's rent. Anything but exactly the one value its mode takes is **422**, and so is `MONTHS` on a sale. A side with no rule pays nothing.
@@ -1780,6 +2048,8 @@ Each notification is `{ id, kind, data, links, actor, read, readAt, createdAt }`
 - **`links`** holds only the ids that are set, among `taskId`, `viewingId`, `dealId`, `requestId`, `listingId`, `mandateId`, `documentId`, `saleId`, `leaseId`, `reservationId`, `contactMessageId`, `clientId`, `propertyId`, `rentCallId`, `ownerStatementId`. Point the click at the first one that fits the kind. Deleting a record deletes its notifications.
 - **`actor`** `{ id, name }` is who did it. It is `null` for a deadline or a visitor's lead.
 
+**Email.** Each notification can also be emailed: at once (`INSTANT`), in a daily digest (`DIGEST`), or not (`OFF`). Choices are made per **category**, not per kind: `LEADS`, `ASSIGNMENTS`, `VIEWINGS`, `SALES`, `DEADLINES`, `RENTALS`, `MANAGEMENT`, `SYSTEM`. The member's own choice wins, then the agency's default for their role, then the kind's own default. See [Notification email](#notification-email).
+
 **Rules for every kind.** You are never notified of your own action: assigning yourself, or moving your own deal, notifies nobody. Only ACTIVE members are notified. A notification is written in the same transaction as its action, so it exists exactly when the action happened.
 
 | Kind | When | Who | `data` |
@@ -1836,7 +2106,25 @@ Each notification is `{ id, kind, data, links, actor, read, readAt, createdAt }`
 
 **Deadlines** are raised by a sweep that runs every minute (task reminders, overdue tasks, upcoming visits) and by the nightly mandate sweep (endings, expiries). Each is written **once** per recipient, however many passes run. A new reminder time, due date, visit time or end date counts as a new deadline. **Retention:** read notifications are kept 90 days, any notification 180.
 
-In-app only for now. Email will reuse the same `kind` and `data`.
+## Notification email
+
+```http
+GET   /me/notification-preferences        yours, with who decided each category
+PATCH /me/notification-preferences        { categories?, pausedUntil? }
+GET   /agency/notification-settings       each role's defaults, the digest hour
+PATCH /agency/notification-settings       { defaults?, digestHour? }   agency:update
+```
+
+**Your preferences.** `GET` answers `{ pausedUntil, digestHour, categories: [{ category, mode, source }], kinds }`. `source` is `member` (you chose), `agency` (your role's default) or `default` (the platform's). `kinds` lists each category's kinds with their own default, because a category nobody chose keeps each kind's default: `OFFER_MADE` is emailed at once while the rest of `SALES` waits for the digest. `PATCH` merges: `{ "categories": { "LEADS": "OFF", "SALES": null } }` turns leads off and gives sales back to the agency. `pausedUntil` (ISO) stops every notification email until then; `null` resumes. No permission is needed, and only your own preferences can be reached.
+
+**The agency's defaults.** `defaults` is `{ OWNER?, MANAGER?, AGENT? }`, each a category map merged in the same way. `digestHour` is 0–23 on the agency's clock (default 8). Any member may read them. Changing them needs `agency:update` and is audited as `agency.notification_settings_updated`.
+
+**What goes out.**
+- `INSTANT` queues one `notification` email in the same transaction as the notification. It says what happened, names the facts (title, client, property, reference, amount) and who did it, and links to the bell.
+- `DIGEST` waits for the agency's `digestHour`. Each member then gets one `notification-digest` email, grouped by category, with at most 40 lines plus a count of the rest. What they already read in the bell is left out.
+- A kind that is only useful on time handles `DIGEST` differently. `TASK_REMINDER` goes out at once. `VIEWING_SOON` and `APPOINTMENT_SOON` are not emailed.
+- A member with no login email gets the bell only.
+- Security mail (invitations, password reset, email verification) is not a notification and always goes out.
 
 ---
 
@@ -1973,10 +2261,43 @@ The page at `{websiteUrl}/fiche/{token}` that a [client form](#client-forms) lin
 | `OFFER` | `property`; `askingPrice` (`null` on request); `currency` | `{ amount, financing?, conditions?, validUntil? }` — above 0, valid from today |
 | `RENTAL_APPLICATION` | `listing` (`property`, `monthlyRent`, `deposit`, `currency`, `availableFrom`); `prefill.jobTitle` | `{ consent: true, …the application's fields }` ([rental applications](#rental-applications)) |
 | `GUEST_CHECKIN` | `stay` (`ref`, `property`, `startDate`, `endDate`, `adults`, `children`, `checkInTime`, `checkOutTime`, `expectedArrivalTime`); `guests[]` | `{ consent: true, guests: [{ fullName, idType?, idNumber?, nationality?, birthDate? }], expectedArrivalTime? }` — 1 to the booking's party |
+| `REVIEW_REQUEST` | `property` (or `null`); `transactionType`; `suggestedAuthorName` | `{ authorName, authorCity?, rating? (1–5), body, language? }` — `body` up to 2000 characters, stored in `language` (default: the agency's) |
 
-`consent: true` is required where `requiresConsent` (papers or income: loi 09-08) and stamped as the form's `consentAt`. Unknown fields are **422**, as everywhere. Answers `{"received":true}` — never the stored rows. A target that moved on — a mandate signed, a stay cancelled, a deal closed, a listing let — answers **410** with a sentence to show.
+`consent: true` is required where `requiresConsent` (papers or income: loi 09-08) and stamped as the form's `consentAt`. Unknown fields are **422**, as everywhere. Answers `{"received":true}` — never the stored rows. A target that moved on — a mandate signed, a stay cancelled, a deal closed or reopened, a listing let — answers **410** with a sentence to show.
 
 A used, revoked or expired link answers **410** with a sentence to show the client (`details.status` says which). Both routes are rate limited per IP (`PUBLIC_FORM_RATE_LIMIT`, default **20/min** each).
+
+A `GUEST_CHECKIN` page can also read a guest's papers: `POST /public/client-forms/:token/id-scan`, multipart `front` (and `back`), answers a `guest` row to check and send with the rest — see [ID scans](#id-scans). Any other kind: **404**. Rate limited per IP (`PUBLIC_ID_SCAN_RATE_LIMIT`, default **10/min**).
+
+### ID scans
+<a id="id-scans"></a>
+
+```http
+POST /clients/id-scan                          fill a client's form          client:create
+POST /reservations/:id/guests/id-scan          fill a row of a stay's guests reservation:update
+POST /public/client-forms/:token/id-scan       a guest check-in's guest      website key + token
+```
+
+Multipart: `front` (a passport's data page, a card's front) and, optionally, `back` (where an e-CIN or titre de séjour carries its MRZ). JPEG, PNG or WebP, 8 MB each; anything else, or no `front`, is **422**. **Nothing is written** and the photos are not kept: the answer pre-fills a form the person checks and saves through the usual route (`POST`/`PATCH /clients`, `PUT /reservations/:id/guests`, the check-in's `POST`). Full design: [ID-SCAN.md](ID-SCAN.md).
+
+```json
+{
+  "source": "MRZ",
+  "documentType": "PASSPORT",
+  "fields": { "firstName": "Anna Maria", "lastName": "Eriksson", "sex": "F", "birthDate": "1974-08-12",
+              "nationality": "UTO", "documentNumber": "L898902C3", "expiryDate": "2012-04-15" },
+  "checks": { "mrzValid": true },
+  "warnings": ["EXPIRED"],
+  "client": { "firstName": "Anna Maria", "lastName": "Eriksson", "sex": "FEMALE", "cin": null }
+}
+```
+
+- `source`: `MRZ` (read on our server, check digits passed unless `MRZ_CHECK_FAILED`), `AI` (the agency's `idScanAiEnabled` fallback), `NONE`.
+- `documentType`: a `GuestIdType` (`CIN`, `PASSPORT`, `RESIDENCE_PERMIT`, `OTHER`) or `null`. `nationality`: ISO alpha-2 where known.
+- `warnings`: `MRZ_CHECK_FAILED`, `AI_UNVERIFIED`, `AI_FAILED`, `NAME_MAY_BE_TRUNCATED`, `EXPIRED`, `NOT_AN_ID_DOCUMENT`, `NOTHING_READ` — show them next to the fields.
+- The client route adds `client` (`cin` only from a CIN); the two guest routes add `guest` (`fullName`, `idType`, `idNumber`, `nationality`, `birthDate`).
+
+Back-office routes: **20/min** per member (`ID_SCAN_RATE_LIMIT`). A reservation of another agency is **404** before the upload is read.
 
 ### Website intake (public)
 <a id="website-intake-public"></a>
@@ -2062,9 +2383,10 @@ POST /admin/mail/test   { to, note?, locale? }
 POST /admin/mail/drain                    force a worker pass
 POST /admin/errors/test                   fails with 500 on purpose: proves error reporting (DEPLOYMENT.md)
 POST /admin/notifications/sweep           force the notification sweeps
+POST /admin/notifications/digest          send every pending digest now
 ```
 
-`POST /admin/notifications/sweep` runs the [notification](#notifications) sweeps now: reminders, overdue tasks, upcoming visits, and the mandate sweep, which also expires mandates past their end, as its nightly run does; the lease sweep (starts, tacit renewals, end reminders), the reservation sweep (option expiry, arrivals, departures), the calendar sync, and the [rent schedule](#gestion-locative) (rent calls, due and overdue reminders, owner statement drafts). It answers each sweep's counts under `notifications`, `mandates`, `leases`, `reservations`, `calendars` and `rent`. It is idempotent.
+`POST /admin/notifications/sweep` runs the [notification](#notifications) sweeps now: reminders, overdue tasks, upcoming visits, and the mandate sweep, which also expires mandates past their end, as its nightly run does; the lease sweep (starts, tacit renewals, end reminders), the reservation sweep (option expiry, arrivals, departures), the calendar sync, and the [rent schedule](#gestion-locative) (rent calls, due and overdue reminders, owner statement drafts). It answers each sweep's counts under `notifications`, `mandates`, `leases`, `reservations`, `calendars` and `rent`. It is idempotent. `POST /admin/notifications/digest` sends every pending [notification digest](#notification-email) now, whatever each agency's `digestHour`, and answers `{ digests, skipped }`. A second call sends nothing new.
 
 Mail is queued to an **outbox table**, never sent inside a request. The action
 writes its mail row in its own transaction, and a worker sends it every 30

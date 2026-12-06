@@ -413,7 +413,7 @@
     ]
   },
   "clientForm": {
-    "metaTitle": "Votre fiche client",
+    "metaTitle": "Votre formulaire",
     "eyebrow": "Fiche client",
     "titleNew": "Présentez-vous",
     "titleExisting": "Vérifiez vos informations",
@@ -539,7 +539,14 @@
       "submitInvalid": "Certaines réponses sont à corriger : voir les champs signalés.",
       "rateLimited": "Trop d'envois en peu de temps. Merci de patienter une minute.",
       "linkClosed": "Ce lien n'est plus valable. Demandez-en un nouveau à votre conseiller.",
-      "submitFailed": "L'envoi a échoué. Vérifiez votre connexion et réessayez."
+      "submitFailed": "L'envoi a échoué. Vérifiez votre connexion et réessayez.",
+      "consentRequired": "Cochez cette case pour envoyer le formulaire",
+      "conflict": "Un élément a changé de notre côté pendant que vous remplissiez le formulaire. Contactez votre conseiller.",
+      "chooseOne": "Choisissez une réponse",
+      "amountPositive": "Indiquez un montant supérieur à 0",
+      "dateInPast": "Choisissez aujourd'hui ou une date ultérieure",
+      "between": "Entre {min} et {max}",
+      "timeInvalid": "Indiquez une heure, par exemple 15:30"
     },
     "submit": "Envoyer ma fiche",
     "submitting": "Envoi…",
@@ -552,13 +559,224 @@
       "expiredTitle": "Ce lien a expiré",
       "expiredBody": "Pour votre sécurité, les liens ont une durée limitée. Demandez-en un nouveau à votre conseiller.",
       "submittedTitle": "Fiche déjà envoyée",
-      "submittedBody": "Nous avons bien reçu vos informations : merci ! Il n'y a rien d'autre à faire.",
+      "submittedBody": "Nous avons déjà bien reçu vos réponses — merci ! Vous n'avez plus rien à faire.",
       "revokedTitle": "Ce lien n'est plus valable",
       "revokedBody": "Un lien plus récent vous a peut-être été envoyé. Sinon, contactez votre conseiller.",
       "unavailableTitle": "Impossible de charger le formulaire",
       "unavailableBody": "Vérifiez votre connexion et réessayez dans un instant.",
       "unsupportedTitle": "Ce formulaire n'est pas encore disponible en ligne",
-      "unsupportedBody": "Contactez-nous directement : votre conseiller le complétera avec vous."
+      "unsupportedBody": "Contactez-nous directement : votre conseiller le complétera avec vous.",
+      "closedTitle": "Ce formulaire est clos",
+      "closedBody": "Le dossier concerné a évolué depuis l'envoi de ce lien. Contactez votre conseiller."
+    },
+    "reference": "Réf. {ref}",
+    "consent": "J'accepte que {agency} conserve ces informations pour traiter ce dossier, conformément à la loi 09-08 relative à la protection des données personnelles.",
+    "kinds": {
+      "MANDATE_DETAILS": {
+        "eyebrow": "Mandat",
+        "title": "Informations du propriétaire",
+        "intro": "{agency} prépare votre mandat. Vérifiez et complétez les informations qui y figureront : l'identité des propriétaires et ce que vous savez du titre.",
+        "success": "{agency} a bien reçu les informations. Votre conseiller préparera le mandat pour signature."
+      },
+      "VIEWING_FEEDBACK": {
+        "eyebrow": "Votre visite",
+        "title": "Qu'en avez-vous pensé ?",
+        "intro": "{agency} aimerait connaître votre avis sur le bien que vous avez visité. Cela ne prend qu'une minute.",
+        "success": "Merci pour votre retour. Votre conseiller reviendra vers vous."
+      },
+      "OFFER": {
+        "eyebrow": "Faire une offre",
+        "title": "Votre offre",
+        "intro": "Faites votre offre à {agency}. Votre conseiller l'étudiera avec vous avant de la présenter au propriétaire.",
+        "success": "{agency} a bien reçu votre offre. Votre conseiller vous contactera avant de la présenter au propriétaire."
+      },
+      "RENTAL_APPLICATION": {
+        "eyebrow": "Candidature locative",
+        "title": "Déposer votre candidature",
+        "intro": "{agency} vous invite à candidater pour cette location. Parlez-nous de votre projet et de votre situation.",
+        "success": "{agency} a bien reçu votre candidature. Votre conseiller vous répondra rapidement."
+      },
+      "GUEST_CHECKIN": {
+        "eyebrow": "Enregistrement",
+        "title": "Préparez votre arrivée",
+        "intro": "Avant votre séjour, {agency} a besoin du nom et des pièces d'identité de chaque voyageur. Vous pouvez scanner chaque pièce pour remplir les champs.",
+        "success": "Merci, tout est prêt pour votre arrivée. {agency} se réjouit de vous accueillir."
+      },
+      "REVIEW_REQUEST": {
+        "eyebrow": "Votre avis",
+        "title": "Comment cela s'est-il passé ?",
+        "intro": "{agency} serait ravie de connaître votre expérience. Votre avis sera publié sur notre site après relecture.",
+        "success": "Merci pour votre avis ! {agency} le publiera prochainement sur le site."
+      }
+    },
+    "mandate": {
+      "ref": "Mandat",
+      "transaction": "Pour",
+      "share": "Quote-part {share} %",
+      "roles": {
+        "OWNER": "Propriétaire",
+        "REPRESENTATIVE": "Représentant"
+      },
+      "sectionTitle": "Le titre",
+      "titleIntro": "Ce que vous savez de la situation foncière du bien. Laissez vide en cas de doute.",
+      "legalStatus": "Situation foncière",
+      "legalStatuses": {
+        "TITRE": "Titré",
+        "REQUISITION": "En réquisition",
+        "NON_TITRE": "Non titré"
+      },
+      "titleDeedRef": "N° de titre foncier",
+      "sectionOtherOwners": "Autres propriétaires",
+      "otherOwners": "Y a-t-il d'autres copropriétaires ou héritiers non listés ci-dessus ?",
+      "otherOwnersPlaceholder": "Leurs noms, leur quote-part, comment les joindre… Votre conseiller les ajoutera au mandat.",
+      "submit": "Envoyer les informations"
+    },
+    "viewing": {
+      "visitedOn": "Visite du",
+      "section": "Vos impressions",
+      "interest": "Ce bien vous intéresse-t-il ?",
+      "interests": {
+        "HIGH": "Beaucoup",
+        "MEDIUM": "Assez",
+        "LOW": "Un peu",
+        "NONE": "Pas du tout"
+      },
+      "price": "Que pensez-vous du prix ?",
+      "prices": {
+        "GOOD_VALUE": "Intéressant",
+        "FAIR": "Correct",
+        "TOO_HIGH": "Trop élevé"
+      },
+      "feedback": "Quelque chose à ajouter ?",
+      "feedbackPlaceholder": "Ce qui vous a plu, ce qui vous a freiné, vos questions…",
+      "submit": "Envoyer mon avis"
+    },
+    "offer": {
+      "askingPrice": "Prix demandé",
+      "onRequest": "Sur demande",
+      "section": "Votre offre",
+      "sectionIntro": "Votre offre ne vous engage pas encore : votre conseiller la reverra avec vous avant de la présenter au propriétaire.",
+      "amount": "Montant proposé ({currency})",
+      "validUntil": "Valable jusqu'au",
+      "validUntilHint": "Dernier jour où le propriétaire peut l'accepter. Facultatif.",
+      "financing": "Financement",
+      "financings": {
+        "CASH": "Comptant",
+        "LOAN": "Crédit",
+        "MIXED": "Comptant et crédit"
+      },
+      "conditions": "Conditions",
+      "conditionsPlaceholder": "Sous réserve d'obtention de prêt, date d'entrée, meubles inclus…",
+      "submit": "Envoyer mon offre",
+      "note": "Votre offre est transmise uniquement à {agency}, qui vous contactera avant de la présenter."
+    },
+    "rental": {
+      "monthlyRent": "Loyer mensuel",
+      "deposit": "Caution",
+      "availableFrom": "Disponible à partir du",
+      "sectionStay": "Votre projet",
+      "moveInDate": "Date d'entrée souhaitée",
+      "durationMonths": "Durée (mois)",
+      "adults": "Adultes",
+      "children": "Enfants",
+      "sectionSituation": "Votre situation",
+      "situationIntro": "Ces informations aident le propriétaire à étudier votre dossier. Renseignez ce que vous souhaitez.",
+      "employmentStatus": "Situation professionnelle",
+      "employment": {
+        "PERMANENT": "CDI",
+        "FIXED_TERM": "CDD",
+        "CIVIL_SERVANT": "Fonctionnaire",
+        "SELF_EMPLOYED": "Indépendant",
+        "STUDENT": "Étudiant",
+        "RETIRED": "Retraité",
+        "UNEMPLOYED": "Sans emploi",
+        "OTHER": "Autre"
+      },
+      "employer": "Employeur",
+      "jobTitle": "Poste",
+      "monthlyIncome": "Revenu net mensuel ({currency})",
+      "monthlyIncomeHint": "Après impôts, par mois.",
+      "sectionGuarantor": "Garant",
+      "guarantorIntro": "Une personne qui paierait le loyer si vous ne le pouviez pas.",
+      "hasGuarantor": "Avez-vous un garant ?",
+      "guarantor_yes": "Oui",
+      "guarantor_no": "Non",
+      "guarantorName": "Nom complet du garant",
+      "guarantorPhone": "Téléphone du garant",
+      "guarantorRelation": "Lien avec vous",
+      "guarantorRelationPlaceholder": "Père, employeur…",
+      "guarantorMonthlyIncome": "Revenu net mensuel du garant ({currency})",
+      "sectionMessage": "Autre chose",
+      "message": "Un mot pour le propriétaire",
+      "messagePlaceholder": "Qui vous êtes, pourquoi ce bien, vos questions…",
+      "submit": "Envoyer ma candidature"
+    },
+    "checkin": {
+      "dates": "Séjour",
+      "party": "Voyageurs",
+      "partyValue": "{adults, plural, one {# adulte} other {# adultes}}{children, plural, =0 {} one {, # enfant} other {, # enfants}}",
+      "checkIn": "Arrivée",
+      "checkOut": "Départ",
+      "fromTime": "à partir de {time}",
+      "byTime": "avant {time}",
+      "sectionGuests": "Les voyageurs",
+      "guestsIntro": "Toutes les personnes qui séjournent, vous compris — {count, plural, one {# personne} other {jusqu'à # personnes}} pour cette réservation.",
+      "guest": "Voyageur {n}",
+      "removeGuest": "Retirer",
+      "addGuest": "Ajouter un voyageur",
+      "fullName": "Nom complet (comme sur la pièce)",
+      "birthDate": "Date de naissance",
+      "idType": "Pièce d'identité",
+      "idNumber": "N° de la pièce",
+      "nationality": "Nationalité",
+      "idTypes": {
+        "CIN": "CIN",
+        "PASSPORT": "Passeport",
+        "RESIDENCE_PERMIT": "Titre de séjour",
+        "OTHER": "Autre"
+      },
+      "scan": "Scanner une pièce d'identité",
+      "scanIntro": "Photographiez la page photo du passeport, ou les deux faces d'une carte d'identité. Les photos servent uniquement à remplir les champs et ne sont pas conservées.",
+      "scanFront": "Recto / page photo",
+      "scanBack": "Verso (cartes d'identité)",
+      "scanChoose": "Prendre ou choisir une photo",
+      "scanRead": "Lire la pièce",
+      "scanReading": "Lecture…",
+      "scanClose": "Fermer",
+      "scanDone": "Lecture terminée. Vérifiez les champs ci-dessous.",
+      "scanNothing": "La pièce n'a pas pu être lue. Essayez une photo plus nette, ou remplissez les champs à la main.",
+      "scanFailed": "La pièce n'a pas pu être lue pour le moment. Remplissez les champs à la main.",
+      "scanWrongType": "Utilisez une photo JPEG, PNG ou WebP.",
+      "scanTooBig": "Cette photo est trop lourde (8 Mo maximum).",
+      "scanWarnings": {
+        "MRZ_CHECK_FAILED": "Certains caractères ont pu être mal lus — vérifiez le numéro et les dates.",
+        "AI_UNVERIFIED": "Lecture automatique non vérifiée — contrôlez chaque champ.",
+        "AI_FAILED": "La lecture automatique a échoué — remplissez les champs à la main.",
+        "NAME_MAY_BE_TRUNCATED": "Le nom est peut-être tronqué — vérifiez-le.",
+        "EXPIRED": "Cette pièce semble expirée.",
+        "NOT_AN_ID_DOCUMENT": "Cela ne ressemble pas à une pièce d'identité.",
+        "NOTHING_READ": "Rien n'a pu être lu sur cette photo."
+      },
+      "sectionArrival": "Votre arrivée",
+      "expectedArrivalTime": "Heure d'arrivée prévue",
+      "arrivalHint": "Pour que quelqu'un soit là pour vous accueillir.",
+      "submit": "Envoyer",
+      "note": "Ces informations sont transmises uniquement à {agency}, qui doit déclarer ses voyageurs aux autorités."
+    },
+    "review": {
+      "deal": "Votre projet",
+      "section": "Votre avis",
+      "rating": "Votre note",
+      "stars": "{count, plural, one {# étoile} other {# étoiles}}",
+      "body": "Votre avis",
+      "bodyPlaceholder": "Comment s'est déroulé votre projet ? Qu'avez-vous apprécié chez notre équipe ?",
+      "length": "{count} / {max}",
+      "authorName": "Signé",
+      "authorNameHint": "Le nom affiché avec votre avis.",
+      "authorCity": "Ville ou description",
+      "authorCityPlaceholder": "Acheteur à Kénitra",
+      "submit": "Envoyer mon avis",
+      "note": "Votre avis est relu par {agency} avant d'apparaître sur le site."
     }
   }
 }

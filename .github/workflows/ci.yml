@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [master, test]
+  pull_request:
+
+# A newer push to the same branch makes the in-flight run irrelevant.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # No lint step yet: `npm run lint` reports 9 errors in existing UI files
+      # (see DEPLOYMENT.md, "Not wired up"), and a red CI would block every
+      # deploy. Add `npm run lint` here once they are fixed.
+
+      - name: Build
+        run: npm run build
+        env:
+          # No NEXT_PUBLIC_AGENCY_KEY on purpose: without it the site reads its
+          # bundled mock listings, so the build makes no request and does not
+          # depend on the API being reachable from the runner.
+          NEXT_PUBLIC_SITE_URL: https://example.invalid
+          NEXT_PUBLIC_API_URL: https://api.example.invalid
