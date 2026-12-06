@@ -16,8 +16,8 @@ export const siteConfig = {
 
 
   contact: {
-    email: "info@majestickeys.ma",
-    phone: "+212 6 44 66 56 82",
+    email: "contact@majestickeys.ma",
+    phone: "+212 6 78 90 41 65",
     whatsapp: "+212 6 44 66 56 82",
     address: {
       street: "Angle du boulevard Mohamed Diouri et Rue Salah Eddine Résidence al Mohafada Bureau n°1",

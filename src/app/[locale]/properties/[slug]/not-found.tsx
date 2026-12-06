@@ -1,19 +1,35 @@
 import { Box, Button, Text, VStack } from "@chakra-ui/react";
 import NextLink from "next/link";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import PropertyGrid from "@/features/properties/components/PropertyGrid";
+import { locales } from "@/i18n/locales";
 import { getLatestProperties, orEmpty } from "@/services/properties.service";
+import LocaleSlot from "./localeSlot";
 
 /**
  * A listing that was sold, let or withdrawn. Still a 404 — the page is gone and
  * search engines should drop it — but a visitor arriving from an old link or a
  * search result lands on what is on the market now, not on a dead end.
+ *
+ * This file gets no `params`, and must never ask next-intl for "the current
+ * locale" (`getLocale()`, `getTranslations("ns")`, `useTranslations`): Next
+ * renders it alongside every property page, before the page has named its
+ * locale, so next-intl would read the request headers — and under Cache
+ * Components that fails the build of the whole route ("uncached or runtime
+ * data during prerendering"). So each locale is rendered with its locale
+ * passed explicitly, and `LocaleSlot` shows the visitor's.
  */
-export default async function PropertyNotFound() {
-    const t = await getTranslations("errors");
-    const tc = await getTranslations("common");
-    const latest = await orEmpty(getLatestProperties(await getLocale(), 6), "latest listings");
+export default function PropertyNotFound() {
+    return (
+        <LocaleSlot slots={Object.fromEntries(locales.map((locale) => [locale, <Gone key={locale} locale={locale} />]))} />
+    );
+}
+
+async function Gone({ locale }: { locale: string }) {
+    const t = await getTranslations({ locale, namespace: "errors" });
+    const tc = await getTranslations({ locale, namespace: "common" });
+    const latest = await orEmpty(getLatestProperties(locale, 6), "latest listings");
 
     return (
         <Box bg="brand.700" pt={{ base: "168px", md: "200px" }}>
