@@ -44,6 +44,7 @@ export function FooterView({ year }: { year: number }) {
         <Box bg={bgBrand} color="white" position="relative" >
             <Container maxW="container.xl" pt={10}>
                 <Box
+                    id="footer-cta"
                     bg="rgba(10, 12, 16, 0.72)"
                     bgGradient="linear(to-br, rgba(255,255,255,0.10), rgba(255,255,255,0.02))"
                     backdropFilter="blur(18px) saturate(160%)"
@@ -65,7 +66,7 @@ export function FooterView({ year }: { year: number }) {
                             "radial-gradient(circle at 20% 0%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 35%, rgba(255,255,255,0) 60%)",
                     }}
                 >
-                    <Flex direction={{ base: "column", md: "row" }} align="center" justify="space-between" gap={6}>
+                    <Flex direction={{ base: "column", lg: "row" }} align={{ base: "stretch", lg: "center" }} justify="space-between" gap={6}>
                         <Box>
                             <Text fontSize="2xl" fontWeight="bold" mb={2}>
                                 {t("ctaTitle")}
@@ -75,10 +76,11 @@ export function FooterView({ year }: { year: number }) {
                             </Text>
                         </Box>
 
-                        <Flex gap={4} direction={{ base: "column", sm: "row" }} w={{ base: "100%", md: "auto" }}>
+                        <Flex gap={3} direction={{ base: "column", sm: "row" }} wrap="wrap" w={{ base: "100%", lg: "auto" }} flexShrink={0}>
                             <Button
                                 asChild
                                 size="lg"
+                                flex={{ sm: "1 1 auto" }}
                                 bg={accent}
                                 _hover={{ bg: "secondary.400", transform: "translateY(-6px)" }}
                                 transition="all 0.2s"
@@ -94,6 +96,7 @@ export function FooterView({ year }: { year: number }) {
                             <Button
                                 asChild
                                 size="lg"
+                                flex={{ sm: "1 1 auto" }}
                                 variant="outline"
                                 color="white"
                                 borderColor="whiteAlpha.400"
@@ -106,6 +109,7 @@ export function FooterView({ year }: { year: number }) {
                             <Button
                                 asChild
                                 size="lg"
+                                flex={{ sm: "1 1 auto" }}
                                 bg="white"
                                 color="brand.900"
                                 _hover={{ bg: "gray.100", transform: "translateY(-6px)" }}
