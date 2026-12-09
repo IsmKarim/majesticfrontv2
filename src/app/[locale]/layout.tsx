@@ -7,7 +7,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { locales, defaultLocale, HTML_LANG, type Locale } from '@/i18n/locales';
-import { ogLocales } from '@/config/seo';
+import { localeAlternates, ogLocales } from '@/config/seo';
 import { siteConfig } from '@/config/site';
 import { cormorant_garamond, display, noto_serif_sc } from '@/theme/fonts';
 import './globals.css';
@@ -36,7 +36,6 @@ export async function generateMetadata({
     keywords: t.raw('keywords') as string[],
     ogLocale: ogLocales[locale],
   };
-  const localePath = locale === defaultLocale ? '' : `/${locale}`;
 
   return {
     metadataBase: new URL(siteConfig.url),
@@ -49,16 +48,11 @@ export async function generateMetadata({
     authors: siteConfig.seo.authors,
     creator: siteConfig.seo.creator,
     publisher: siteConfig.seo.publisher,
-    alternates: {
-      canonical: localePath || '/',
-      languages: {
-        ...Object.fromEntries(locales.map((l) => [l, l === defaultLocale ? '/' : `/${l}`])),
-        'x-default': '/',
-      },
-    },
+    alternates: localeAlternates(locale, '/'),
     openGraph: {
+      // No `url`: every page without its own `openGraph` inherits this block,
+      // and a fixed URL here told crawlers /about, /team… were the home page.
       type: 'website',
-      url: localePath || '/',
       siteName: siteConfig.name,
       title: content.title,
       description: content.description,

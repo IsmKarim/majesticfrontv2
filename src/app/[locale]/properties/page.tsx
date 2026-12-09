@@ -15,6 +15,7 @@ import {
 } from "@/features/properties/property.query";
 import { searchHeadingValues } from "@/features/properties/searchHeading";
 import { defaultLocale, locales, type Locale } from "@/i18n/locales";
+import { localeAlternates } from "@/config/seo";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -33,7 +34,6 @@ export async function generateMetadata({
     // The default locale is served unprefixed, so every other locale needs the
     // prefix or its canonical would point at the French page.
     const href = buildPropertyHref(query);
-    const prefixed = (l: Locale) => (l === defaultLocale ? href : `/${l}${href}`);
 
     // A filtered search is titled by what it shows ("Villas à vendre à Mehdia"),
     // which is what people type into a search engine.
@@ -45,10 +45,7 @@ export async function generateMetadata({
         description: heading ? t("headingDescription", { heading: t("heading", heading) }) : t("metaDescription"),
         // Each filter combination points back at itself, so paginated and filtered
         // views stay distinct rather than collapsing onto one canonical URL.
-        alternates: {
-            canonical: prefixed(locale),
-            languages: Object.fromEntries(locales.map((l) => [l, prefixed(l)])),
-        },
+        alternates: localeAlternates(locale, href),
     };
 }
 

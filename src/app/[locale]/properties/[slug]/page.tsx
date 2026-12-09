@@ -9,7 +9,8 @@ import Iconify from "@/components/ui/iconify";
 import { landingPathFor } from "@/features/landing/landing.config";
 import { PROPERTYICONS } from "@/config/propertyIcons";
 import { siteConfig } from "@/config/site";
-import { defaultLocale, locales, type Locale } from "@/i18n/locales";
+import { localeAlternates, localePath } from "@/config/seo";
+import { locales } from "@/i18n/locales";
 import PropertyDetails from "@/features/properties/components/propertyDetails/propertyDetails";
 import PropertyFeatures from "@/features/properties/components/propertyDetails/propertyFeatures";
 import PropertyLocation from "@/features/properties/components/propertyDetails/propertyLocation";
@@ -48,17 +49,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
     // The default locale is served unprefixed; other locales must carry it.
     const path = `/properties/${property.slug}`;
-    const prefixed = (l: string) => (l === defaultLocale ? path : `/${l}${path}`);
-    const canonical = prefixed(locale);
+    const canonical = localePath(locale, path);
     const description = property.description.slice(0, 300);
 
     return {
         title: property.title,
         description,
-        alternates: {
-            canonical,
-            languages: Object.fromEntries(locales.map((l: Locale) => [l, prefixed(l)])),
-        },
+        alternates: localeAlternates(locale, path),
         openGraph: {
             type: "website",
             url: canonical,
